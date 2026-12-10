@@ -1,0 +1,8 @@
+*
+!Dockerfile
+!Dockerfile.cpu
+!requirements.txt
+!detector.py
+!s3_event.py
+!handler.py
+!cpu_handler.py

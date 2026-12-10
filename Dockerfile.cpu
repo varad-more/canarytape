@@ -1,0 +1,6 @@
+# CPU artifact. AWS Lambda Python 3.12 base image, linux/amd64 manifest of tag `3.12` (resolved 2026-12-10), pinned by digest.
+FROM public.ecr.aws/lambda/python@sha256:e5fa8e8fd803f1095301bf265a4b9ccbf772573f3f3aed53d3e2bd6c0071d8ea
+COPY requirements.txt ${LAMBDA_TASK_ROOT}/
+RUN pip install --no-cache-dir --only-binary=:all: -r ${LAMBDA_TASK_ROOT}/requirements.txt --target ${LAMBDA_TASK_ROOT}
+COPY detector.py s3_event.py cpu_handler.py ${LAMBDA_TASK_ROOT}/
+CMD ["cpu_handler.handler"]
