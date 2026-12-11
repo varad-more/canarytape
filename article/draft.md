@@ -68,7 +68,7 @@ Three things I only learned by running it (observed on 2026-12-10, not taken fro
 
 What the numbers support: with one clip per call, both backends return the same finding, and the GPU handler was not faster. One clip is 8,000 samples, so I did not expect it to be.
 
-What they do not support: anything about batches of 32 or 256 clips, or about whether and where the GPU becomes the cheaper choice. **Price/performance conclusions are pending the batch study, which has not run.** The plan is batch sizes 1, 32 and 256 from one seeded 256-clip corpus, read from identical S3 objects, with at least five warm pairs per size. On my laptop, on CPU only, all 256 clips give the same findings at batch sizes 1, 32 and 256 (**measured**). On a GPU that is **unverified**.
+What they do not support: anything about batches of 32 or 256 clips, or about whether and where the GPU becomes the cheaper choice. **Price/performance conclusions are pending the batch study, which has not run.** The plan is batch sizes 1, 32 and 256 from one seeded 256-clip corpus, read from identical S3 objects, with at least five warm pairs per size. The runner for it is built and tested against a local stand-in for AWS; the paid run has not happened. On my laptop, on CPU only, all 256 clips give the same findings at batch sizes 1, 32 and 256 (**measured**). On a GPU that is **unverified**.
 
 ## Cost
 
@@ -120,13 +120,13 @@ python3 article/table.py
 | No run resources left in the account | measured | [`post-run-verification.txt`](evidence/ct-20261210-202216-f22c/post-run-verification.txt) | None. It needs access to my account |
 | Batches of 32 and 256 on Lambda, GPU cold start, the billed amount | unverified | None yet | Pending |
 
-To run your own, start with the [README](../README.md). `python pilot_check.py` rehearses the whole deployment against a local stand-in for AWS, with no account and no cost. `pilot.py plan`, `build` and `run --execute` do the paid run and always tear it down. I approved an upper bound of $1.36 for a 30-minute window. What the run actually cost is the modeled figure above.
+To run your own, start with the [README](../README.md). `.venv/bin/python pilot_check.py` rehearses the whole deployment against a local stand-in for AWS, with no account and no cost. `pilot.py plan`, `build` and `run --execute` do the paid run and always tear it down. I approved an upper bound of $1.36 for a 30-minute window. What the run actually cost is the modeled figure above.
 
 ---
 
 ## Review notes (delete before publishing)
 
-1. **The batch study is missing.** Rows 32 and 256 are unverified and the price/performance conclusion is pending. The runner is not built, and a run needs its own authorization.
+1. **The batch study is missing.** Rows 32 and 256 are unverified and the price/performance conclusion is pending. The runner is built and tested offline (`pilot.py plan --study`); the paid run needs its own authorization. Expected cost $0.22 at list price, upper bound $1.37.
 2. **The GPU dollars are a range** until someone reads the bill. The billing console is free. The Cost Explorer API costs $0.01 per request, so I did not call it.
 3. **Links are relative to this folder.** The code is in the private GitHub repo varad-more/canarytape (created 2026-12-11). `runs/` is not in it (it holds the account ID), and the account and network IDs in `PREFLIGHT.md` and `tasks/` were redacted before the first commit. Links can point at a commit once the repo is public. `article/evidence/` is the redacted copy, made with `python3 article/share.py ct-20261210-202216-f22c`. It keeps the ID of the terminated instance.
 4. **Audio players are HTML `<audio>` tags.** Whether they play depends on where this is published. GitHub removes them and leaves only the file links. `docs/index.html` is a single self-contained page with the clips embedded, for hosts that take HTML. I could not find the Serverless 4x4 submission format, so the embed may need changing.

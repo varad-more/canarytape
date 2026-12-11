@@ -8,7 +8,9 @@
 
 Shared decoys (a role, a log group, a bucket, the subnets) exist so a stray delete is caught.
 Faults (env CANARY_FAULT): publish-failed | handler-error | parity-mismatch | cpu-fallback | throttle | quota-0 | gpu-busy |
-wrong-instance-type | net-flap | gpu-delete-fails | kill-at:OP:TEXT | term-at:OP:TEXT
+wrong-instance-type | net-flap | gpu-delete-fails | study-mismatch | study-noise | s3-corrupt | kill-at:OP:TEXT | term-at:OP:TEXT
+(study-mismatch: GPU flags differ for one clip of the 32-clip batch; study-noise: one GPU environment change and one GPU
+throttle during the study; s3-corrupt: stored batch objects lose a byte, so the handlers' sha256 check rejects them.)
 (kill/term signal pilot.py right after OP completes on a request whose parameters contain TEXT).
 """
 import base64
@@ -97,6 +99,18 @@ def tagged(state, p, live_only):
                 yield instance
 
 
+class FakeS3:  # what the handlers' boto3 client returns, read from the fake bucket
+    def __init__(self, state):
+        self.state = state
+
+    def get_object(self, Bucket, Key, Range):
+        stored = need(self.state, f"bucket:{Bucket}", "NoSuchBucket")["objects"][Key]
+        body = Path(stored["path"]).read_bytes()
+        if stored.get("corrupt"):
+            body = body[:-2] + body[-1:]
+        return {"Body": __import__("io").BytesIO(body[: int(Range.rsplit("-", 1)[1]) + 1])}
+
+
 def invoke(state, opts):
     name, qualifier = opts["--function-name"], opts.get("--qualifier", "$LATEST")
     function = need(state, f"function:{name}")
@@ -104,32 +118,56 @@ def invoke(state, opts):
         raise Fail("ResourceNotFoundException", f"{name}:{qualifier} not found")
     gpu = "CapacityProviderConfig" in function["config"]
     fault = os.environ.get("CANARY_FAULT")
-    if gpu and fault == "throttle":
-        raise Fail("TooManyRequestsException", "Rate exceeded")
     event = json.loads(Path(opts["--payload"].removeprefix("fileb://")).read_bytes())
+    study_calls = state.setdefault("study_gpu_calls", 0) + 1 if gpu and "s3" in event else 0
+    if study_calls:
+        state["study_gpu_calls"] = study_calls
+    if gpu and (fault == "throttle" or fault == "study-noise" and study_calls == 9):
+        raise Fail("TooManyRequestsException", "Rate exceeded")
+    if fault == "study-noise" and study_calls == 5:
+        function.pop("environment", None)  # Lambda replaced the GPU execution environment
     env = function.setdefault("environment", {"id": f"dry{len(state['calls']):09d}", "initialized_at": time.time() - 30,
                                               "init_ms": 812.4 if gpu else 95.1, "invocation": 0})
     env["invocation"] += 1
+    request_id = f"dryrun-{len(state['calls']):04d}"
+    state.setdefault("invocations", []).append({"function": name, "request_id": request_id, "gpu": gpu})
     if gpu and fault == "handler-error":
         body, error = {"errorType": "CUDARuntimeError", "errorMessage": "dry-run injected handler error"}, "Unhandled"
     else:
         sys.path.insert(0, str(ROOT))
         import numpy
         from detector import run
-        result = run(event, numpy)
-        if gpu and fault == "parity-mismatch":
-            result["results"][0]["flags"][0]["start_ms"] += 100
-        body = {**result, "backend": "CuPy/CUDA" if gpu and fault != "cpu-fallback" else "NumPy/CPU",
-                "device": "dry-run stand-in for NVIDIA L4" if gpu else "dry-run x86_64",
-                "request_id": f"dryrun-{len(state['calls']):04d}", "handler_ms": 1.5,
-                "detector_sha256": hashlib.sha256((ROOT / "detector.py").read_bytes()).hexdigest(), "environment": dict(env)}
-        error = None
+        from s3_event import resolve
+        try:
+            start = time.perf_counter()
+            batch = resolve(event, FakeS3(state))
+            read = time.perf_counter()
+            result = run(batch, numpy)
+            end = time.perf_counter()
+        except ValueError as exc:  # what Lambda returns when the handler raises
+            body, error = {"errorType": "ValueError", "errorMessage": str(exc)}, "Unhandled"
+        else:
+            if gpu and fault == "parity-mismatch":
+                result["results"][0]["flags"][0]["start_ms"] += 100
+            if gpu and fault == "study-mismatch" and len(result["results"]) == 32:
+                result["results"][17]["flags"] = [{"start_ms": 0, "end_ms": 100, "peak_hz": 1010, "reason": "off_pitch"}]
+            body = {**result, "backend": "CuPy/CUDA" if gpu and fault != "cpu-fallback" else "NumPy/CPU",
+                    "device": "dry-run stand-in for NVIDIA L4" if gpu else "dry-run x86_64", "request_id": request_id,
+                    "handler_ms": round((end - start) * 1000, 3), "s3_read_ms": round((read - start) * 1000, 3),
+                    "detector_ms": round((end - read) * 1000, 3),
+                    "detector_sha256": hashlib.sha256((ROOT / "detector.py").read_bytes()).hexdigest(), "environment": dict(env)}
+            error = None
     Path(opts["outfile"]).write_text(json.dumps(body))
     meta = {"StatusCode": 200, "ExecutedVersion": qualifier, **({"FunctionError": error} if error else {})}
     if opts.get("--log-type") == "Tail":
-        init = " Init Duration: 120.00 ms" if env["invocation"] == 1 else ""
-        meta["LogResult"] = base64.b64encode(f"REPORT RequestId: dryrun Duration: 9.10 ms Billed Duration: 10 ms{init}".encode()).decode()
+        meta["LogResult"] = base64.b64encode(report_line(request_id, env["invocation"] == 1).encode()).decode()
     return meta
+
+
+def report_line(request_id, first):
+    """The CPU REPORT line as AWS writes it (tab separated)."""
+    return (f"REPORT RequestId: {request_id}\tDuration: 9.10 ms\tBilled Duration: 10 ms\tMemory Size: 2048 MB\t"
+            + ("Init Duration: 120.00 ms\t" if first else ""))
 
 
 def aws(state, service, op, p, opts):
@@ -150,7 +188,10 @@ def aws(state, service, op, p, opts):
             return {}
         if op == "filter-log-events":
             need(state, key)
-            return {"events": [{"timestamp": 0, "message": "dry-run log line"}]}
+            reports = [report_line(c["request_id"], False) if not c["gpu"] else json.dumps(
+                {"type": "platform.report", "record": {"requestId": c["request_id"], "metrics": {"durationMs": 4.2}}})
+                for c in state.get("invocations", []) if p["logGroupName"] == f"/aws/lambda/{c['function']}"]
+            return {"events": [{"timestamp": 0, "message": m} for m in ["dry-run log line", *reports]]}
         if op == "delete-log-group":
             return remove(state, key) or {}
     if service == "iam":
@@ -276,6 +317,29 @@ def aws(state, service, op, p, opts):
                 raise Fail("ServiceException", "dry-run injected: the function could not be deleted")
             delete_function(state, name)
             return {}
+    if service == "s3api":
+        key = f"bucket:{p['Bucket']}"
+        if op == "create-bucket":
+            if p.get("CreateBucketConfiguration", {}).get("LocationConstraint") != region:
+                raise Fail("IllegalLocationConstraintException", "bucket must be in the run's region")
+            add(state, key, {"objects": {}, "tags": {}}, "BucketAlreadyOwnedByYou")
+            return {"Location": f"/{p['Bucket']}"}
+        bucket = need(state, key, "NoSuchBucket")
+        if op == "put-bucket-tagging":
+            bucket["tags"] = {t["Key"]: t["Value"] for t in p["Tagging"]["TagSet"]}
+            return {}
+        if op == "put-object":
+            bucket["objects"][p["Key"]] = {"path": opts["--body"], "corrupt": os.environ.get("CANARY_FAULT") == "s3-corrupt"}
+            return {"ETag": '"dryrun"'}
+        if op == "list-objects-v2":
+            return {"Contents": [{"Key": k} for k in bucket["objects"]]} if bucket["objects"] else {}
+        if op == "delete-object":
+            bucket["objects"].pop(p["Key"], None)
+            return {}
+        if op == "delete-bucket":
+            if bucket["objects"]:
+                raise Fail("BucketNotEmpty", "The bucket you tried to delete is not empty")
+            return remove(state, key, "NoSuchBucket") or {}
     if service == "scheduler":
         key = f"schedule:{p['Name']}"
         if op == "create-schedule":
@@ -374,7 +438,8 @@ def seed(state_dir, manifest_path):
             kind = res["kind"]
             value = {"role": {"inline": {"policy": "{}"}, "attached": []}, "ecr-repo": {"images": {"x": "sha256:0"}},
                      "capacity-provider": {"arn": res["arn"], "tags": m["tags"], "detaching": 0, "groups": []},
-                     "function": {"config": {"Code": {"ImageUri": ""}}, "versions": ["$LATEST", "1"]}}.get(kind, {})
+                     "function": {"config": {"Code": {"ImageUri": ""}}, "versions": ["$LATEST", "1"]},
+                     "bucket": {"objects": {}, "tags": m["tags"]}}.get(kind, {})
             if kind == "security-group":
                 key, value = f"security-group:{res.get('id') or 'sg-seeded0001'}", {
                     "name": res["name"], "vpc": "vpc-dryrun0001", "tags": {"canarytape:run-id": m["run_id"]}}

@@ -1,16 +1,16 @@
 {
-  "built_at": "2026-12-10T04:41:52+00:00",
+  "built_at": "2026-12-11T11:44:55+00:00",
   "detector_sha256": "34b1d5c369c0e496f8fd3def49af5488c9af348b8f05a7c7b8345808554c744a",
   "sources": {
     "detector.py": "34b1d5c369c0e496f8fd3def49af5488c9af348b8f05a7c7b8345808554c744a",
-    "s3_event.py": "0b303bd055d1f6178bc673dd8d8bf28daab09c0d027fd454d04b75095bcf9767",
-    "cpu_handler.py": "89b5dd152ccf00e314603e028ca3d4ec0267ff74d0b5a2614213531672e0070f",
-    "handler.py": "6ba738d11ce6d474b223d9359f905d8f73a1120d0c25a77da4937f8f3ffad85a"
+    "s3_event.py": "a6369d01cdc0f5b96ab369a7a8d712f320506e32bb2e9271d320d954588d0d60",
+    "cpu_handler.py": "8c072eb87e696cb8b22a9f3bc0294625061df8f62652e9c8a0bb907d6729991d",
+    "handler.py": "71fbb8297eb28fa3d6a0ff317f0b0e3e4070053e27baec8ba5eac9cf553f93c0"
   },
   "images": {
     "cpu": {
       "tag": "canarytape-cpu:34b1d5c369c0",
-      "image_id": "sha256:f9865f586c9b432642296b53234f169380728c78ad24a3a2e4e8f227f35ab127",
+      "image_id": "sha256:4259500d254f0dfa35dda51849b49ab7004fbe1cf8cdee8208c566942fa51e4d",
       "base": "public.ecr.aws/lambda/python@sha256:e5fa8e8fd803f1095301bf265a4b9ccbf772573f3f3aed53d3e2bd6c0071d8ea",
       "python": "3.12.16",
       "numpy": "2.2.6",
@@ -29,7 +29,7 @@
     },
     "gpu": {
       "tag": "canarytape-gpu:34b1d5c369c0",
-      "image_id": "sha256:582b0f129545a9e67e41345e5722373f858121902d5f6f2b77e8f6ce702c97d3",
+      "image_id": "sha256:b74a92ca06ae2fa21c5575817a7379292e0c723ae09a74e0e98d1f674b28de6c",
       "base": "public.ecr.aws/lambda/deep-learning-containers/cupy@sha256:ad7ba3e209640e0b66cc9ab3bd790257fbe49727f456602bbd6f3efaa9541b4c",
       "python": "3.13.18",
       "numpy": "2.4.2",

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """CanaryTape CPU/GPU pilot for ONE personal AWS account. Every command is a local dry run unless --execute.
 
-  python pilot.py plan --account 123456789012 --subnets subnet-a,subnet-b [--security-group sg-x]
+  python pilot.py plan --account 123456789012 --subnets subnet-a,subnet-b [--security-group sg-x] [--study]
   python pilot.py build                               # build + verify both linux/amd64 images locally
-  python pilot.py run      --run-id RUN [--execute]   # push, CPU, watchdog, GPU, pilot pairs; always tears down
+  python pilot.py run      --run-id RUN [--execute]   # push, CPU, watchdog, GPU, pilot pairs [+ batch study]; always tears down
   python pilot.py teardown --run-id RUN [--execute]   # delete only this run's resources (idempotent)
   python pilot.py recover  --run-id RUN [--execute]   # the same cleanup, for a crashed or restarted run
 
@@ -39,7 +39,8 @@ POLL = float(os.environ.get("CANARY_POLL_SECONDS", "10"))
 NETWORK_ERRORS = ("Could not connect to the endpoint URL", "Connection was closed", "Read timeout on endpoint",
                   "Connect timeout on endpoint")
 THROTTLES = {"TooManyRequestsException", "ThrottlingException", "Throttling"}
-GONE = {"ResourceNotFoundException", "NoSuchEntity", "RepositoryNotFoundException", "ResourceNotFound", "InvalidGroup.NotFound"}
+GONE = {"ResourceNotFoundException", "NoSuchEntity", "RepositoryNotFoundException", "ResourceNotFound", "InvalidGroup.NotFound",
+        "NoSuchBucket"}
 SCRUBBED_ENV = ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "AWS_PROFILE",
                 "AWS_DEFAULT_PROFILE", "AWS_REGION", "AWS_DEFAULT_REGION", "AWS_ENDPOINT_URL")
 
@@ -55,6 +56,12 @@ PROVIDER_CONFIG = {"InstanceRequirements": {"Architectures": ["x86_64"], "Allowe
 MAX_INSTANCES = PROVIDER_CONFIG["CapacityProviderScalingConfig"]["MaxVCpuCount"] // 4  # g6.xlarge = 4 vCPUs
 GPU_SCALING = {"MinExecutionEnvironments": 1, "MaxExecutionEnvironments": 1}
 INSTANCE_EXTRAS_HOUR = 0.005 + 100 * 0.08 / 730  # public IPv4 + 100 GB gp3 root if billed
+STUDY_SIZES = (1, 32, 256)
+STUDY_EXTRA_PAIRS = 2  # a size may take up to 2 more pairs when a sample is not warm (environment change, throttle)
+# Measured in the passing pilot ct-20261210-202216-f22c: GPU clock -> version Active, 12 calls, teardown start -> done
+# (includes ~6 min of instance shutdown). Study calls are an assumption: CLI start + up to 5.5 MB S3 read + 256 clips.
+PILOT_SECONDS = {"to_active": 211, "per_call": 16 / 12, "teardown": 495}
+STUDY_CALL_SECONDS = 2.0
 
 
 def now():
@@ -84,6 +91,8 @@ def plan(args):
         sys.exit("--subnets/--security-group must be existing approved IDs (subnet-..., sg-...)")
     if args.watchdog_minutes + 3 + args.reserve_minutes > args.window_minutes:
         sys.exit("watchdog + 3 min + termination reserve must fit inside the GPU window")
+    if args.study_pairs < 5:
+        sys.exit("--study-pairs must be at least 5 (runbook: at least five measured warm pairs per size)")
     run_id = f"ct-{now():%Y%m%d-%H%M%S}-{secrets.token_hex(2)}"
     account, region = args.account, args.region
     arn = lambda service, rest: f"arn:aws:{service}:{region}:{account}:{rest}"  # noqa: E731
@@ -91,10 +100,12 @@ def plan(args):
     entry = lambda key, kind, name, resource_arn: {"key": key, "kind": kind, "name": name,  # noqa: E731
                                                    "arn": resource_arn, "status": "planned"}
     log = {k: f"/aws/lambda/{run_id}-{k}" for k in ("cpu", "gpu")}
+    bucket = f"{run_id}-batches"
     fn = {k: arn("lambda", f"function:{run_id}-{k}") for k in ("cpu", "gpu")}
     resources = [  # creation order; teardown walks it backwards
         entry("log-cpu", "log-group", log["cpu"], arn("logs", f"log-group:{log['cpu']}")),
         entry("log-gpu", "log-group", log["gpu"], arn("logs", f"log-group:{log['gpu']}")),
+        *([entry("bucket", "bucket", bucket, f"arn:aws:s3:::{bucket}")] if args.study else []),  # identical objects for both
         *([] if sg else [entry("sg", "security-group", f"{run_id}-sg", None)]),  # AWS assigns the ID; recorded at creation
         entry("role-exec", "role", f"{run_id}-exec", role_arn(f"{run_id}-exec")),
         entry("role-operator", "role", f"{run_id}-operator", role_arn(f"{run_id}-operator")),
@@ -122,7 +133,8 @@ def plan(args):
         "scheduler_trust": trust("scheduler.amazonaws.com", {"StringEquals": {"aws:SourceAccount": account}}),
         "execution": {"Version": "2012-10-17", "Statement": [statement(
             "RunLogStreamsOnly", ["logs:CreateLogStream", "logs:PutLogEvents"],
-            [f"{names['log-cpu']['arn']}:*", f"{names['log-gpu']['arn']}:*"])]},
+            [f"{names['log-cpu']['arn']}:*", f"{names['log-gpu']['arn']}:*"]),
+            *([statement("ReadStudyBatchesOnly", "s3:GetObject", f"arn:aws:s3:::{bucket}/*")] if args.study else [])]},
         "watchdog": {"Version": "2012-10-17", "Statement": [statement(
             "StopThisRunsGpuOnly", ["lambda:PutFunctionScalingConfig", "lambda:DeleteFunction"],
             [fn["gpu"], f"{fn['gpu']}:*"])]},
@@ -160,6 +172,9 @@ def plan(args):
                       [names[k]["arn"] for k in ("sched-deactivate", "sched-delete")]),
             statement("FirstCapacityProviderOnly", "iam:CreateServiceLinkedRole", "*",
                       {"StringEquals": {"iam:AWSServiceName": "lambda.amazonaws.com"}}),
+            *([statement("RunBucket", ["s3:CreateBucket", "s3:PutBucketTagging", "s3:ListBucket", "s3:DeleteBucket"],
+                         f"arn:aws:s3:::{bucket}"),
+               statement("RunBucketObjects", ["s3:PutObject", "s3:DeleteObject"], f"arn:aws:s3:::{bucket}/*")] if args.study else []),
         ]},
     }
     directory = RUNS / run_id
@@ -183,11 +198,12 @@ def plan(args):
                      "gpu": {"planned": "1", "published": None, "invoked_qualifier": None}},
         "artifacts": None,
         "policies": policies,
-        "batch_study": batch_plan(directory, run_id),
+        "batch_study": batch_plan(directory, run_id, bucket, args.study, args.study_pairs),
         "resources": resources,
         "events": [],
     }
     manifest["estimate_usd"] = estimate(manifest)
+    manifest["expected"] = expected(manifest)
     (directory / "manifest.json").write_text(json.dumps(manifest, indent=2))
     print(f"Planned run {run_id} for account ...{account[-4:]}, profile {args.profile}, region {region}.")
     print(f"Ownership manifest: {directory / 'manifest.json'} ({len(resources)} run-owned resources, all 'planned').")
@@ -198,19 +214,26 @@ def plan(args):
     return 0
 
 
-def batch_plan(directory, run_id):
-    """Later batch study: identical S3 objects for both backends, one hash manifest per batch (created locally now)."""
+def batch_plan(directory, run_id, bucket, study, pairs):
+    """Batch study: one S3 object per size, read by both backends through the identical event file."""
     corpus_path = ROOT / "fixtures" / "batch_event.json"
     expected_path = ROOT / "fixtures" / "batch_manifest.json"
     corpus = json.loads(corpus_path.read_text())["clips"]
     batches = []
-    for size in (1, 32, 256):
+    for size in STUDY_SIZES:
         body = (json.dumps({"clips": corpus[:size]}, sort_keys=True) + "\n").encode()
-        (directory / "batches" / f"batch-{size:03d}.json").write_bytes(body)
-        batches.append({"size": size, "key": f"{run_id}/batch-{size:03d}.json", "sha256": sha256(body),
-                        "bytes": len(body), "clip_ids": [c["id"] for c in corpus[:size]]})
-    return {"status": "not created in the pilot; needs its own approved run",
-            "bucket": f"{run_id}-batches", "region_rule": "same region as functions and ECR",
+        path = directory / "batches" / f"batch-{size:03d}.json"
+        path.write_bytes(body)
+        key = f"{run_id}/batch-{size:03d}.json"
+        event = directory / "batches" / f"event-{size:03d}.json"
+        event.write_text(json.dumps({"s3": {"bucket": bucket, "key": key, "sha256": sha256(body)}}))
+        batches.append({"size": size, "key": key, "path": str(path.relative_to(ROOT)), "sha256": sha256(body),
+                        "bytes": len(body), "event": str(event.relative_to(ROOT)), "event_sha256": sha256(event.read_bytes()),
+                        "clip_ids": [c["id"] for c in corpus[:size]]})
+    return {"status": "planned for this run" if study else "not created in the pilot; needs its own approved run",
+            "pairs": pairs, "extra_pairs_max": STUDY_EXTRA_PAIRS,
+            "bucket": bucket, "region_rule": "same region as functions and ECR",
+            "corpus": {"path": str(corpus_path.relative_to(ROOT)), "sha256": sha256(corpus_path.read_bytes())},
             "expected_findings": {"path": str(expected_path.relative_to(ROOT)), "sha256": sha256(expected_path.read_bytes())},
             "event_shape": {"s3": {"bucket": "<bucket>", "key": "<key>", "sha256": "<sha256>"}},
             "batches": batches}
@@ -235,21 +258,42 @@ def estimate(manifest):
     return round(sum(usd for _, usd in estimate_lines(manifest)), 4)
 
 
+def study_calls(manifest):
+    """Most calls per backend the study can make: per size one warm-up plus pairs (+ extras)."""
+    s = manifest["batch_study"]
+    return len(s["batches"]) * (1 + s["pairs"] + s["extra_pairs_max"]) if s["status"] == "planned for this run" else 0
+
+
+def expected(manifest):
+    """Most likely cost: one g6.xlarge for the pilot's measured phases plus the study calls."""
+    r, calls = rates(), manifest["pairs"]
+    seconds = (PILOT_SECONDS["to_active"] + 2 * calls * PILOT_SECONDS["per_call"]
+               + 2 * study_calls(manifest) * STUDY_CALL_SECONDS + PILOT_SECONDS["teardown"])
+    usd = seconds / 3600 * (r["ec2_hour"] + r["management_hour"] + INSTANCE_EXTRAS_HOUR) + manifest["estimate_usd"] - sum(
+        usd for label, usd in estimate_lines(manifest) if label.startswith(("EC2", "Lambda Managed", "Public IPv4", "EBS")))
+    return {"usd": round(usd, 4), "gpu_minutes": round(seconds / 60, 1), "instances": 1,
+            "basis": "pilot ct-20261210-202216-f22c: 211 s to Active, 495 s teardown incl. ~6 min shutdown; "
+                     f"{STUDY_CALL_SECONDS:g} s per study call (assumed)"}
+
+
 def estimate_lines(manifest):
     r, minutes, pairs = rates(), manifest["window_minutes"], manifest["pairs"]
-    n = MAX_INSTANCES
+    n, calls = MAX_INSTANCES, manifest["pairs"] + study_calls(manifest)
+    study = study_calls(manifest) > 0
     lines = [
         (f"EC2 g6.xlarge x{n} (provider cap), up to {minutes} min", n * r["ec2_hour"] * minutes / 60),
         (f"Lambda Managed Instances management fee x{n}", n * r["management_hour"] * minutes / 60),
-        (f"CPU Lambda: {pairs} calls x 2 GiB x <=10 s", pairs * 2 * 10 * r["gb_second"]),
-        (f"{2 * pairs} synchronous requests", 2 * pairs * r["request"]),
+        (f"CPU Lambda: {calls} calls x 2 GiB x <=10 s", calls * 2 * 10 * r["gb_second"]),
+        (f"{2 * calls} synchronous requests", 2 * calls * r["request"]),
         ("ECR storage ~2.13 GB for <= 1 day", 2.13 * 0.10 / 30),
         ("CloudWatch Logs <= 1 MB (1-day retention)", 0.0005),
         ("Watchdog: EventBridge Scheduler, <= 2 invocations", 2 * 1.00 / 1e6),
         (f"Public IPv4 x{n} (IGW-only egress)", n * 0.005 * minutes / 60),
         (f"EBS root 100 GB gp3 x{n}, only if billed (docs: included)", n * 100 * 0.08 / 730 * minutes / 60),
         ("IAM roles, log groups, schedules, provider, SG", 0.0),
-        ("S3, NAT, VPC endpoints, CodeBuild (none created)", 0.0),
+        *([("S3 Standard: 3 PUT, <=%d GET, 6 MB for <= 1 day" % (2 * study_calls(manifest)),
+            3 * 0.005 / 1000 + 2 * study_calls(manifest) * 0.0004 / 1000 + 0.006 * 0.023 / 30)] if study else []),
+        ("NAT, VPC endpoints, CodeBuild (none created)" if study else "S3, NAT, VPC endpoints, CodeBuild (none created)", 0.0),
     ]
     return lines
 
@@ -260,6 +304,9 @@ def print_estimate(manifest):
     for label, usd in lines:
         print(f"  {label:<52} ${usd:.4f}")
     print(f"  {'Total upper bound':<52} ${sum(u for _, u in lines):.4f}")
+    e = manifest.get("expected") or expected(manifest)
+    print(f"  {'Expected: 1 x g6.xlarge for about %.1f min' % e['gpu_minutes']:<52} ${e['usd']:.4f}")
+    print(f"  (expected from {e['basis']}; window cap {manifest['window_minutes']} min, at most {MAX_INSTANCES} instances)")
 
 
 # ---- one run, bound to its manifest -----------------------------------------------------------
@@ -396,6 +443,8 @@ class Run:
             self.arm_watchdog()
             self.deploy_gpu()
             self.pilot()
+            if self.has("bucket"):
+                self.study()  # same GPU window; teardown deletes the GPU function first, right after the last call
             passed = True
         except (Exception, KeyboardInterrupt) as exc:
             self.log("run-failed", error=f"{type(exc).__name__}: {exc}"[:400])
@@ -446,6 +495,8 @@ class Run:
             self.create(key, lambda r: (
                 self.aws("logs", "create-log-group", {"logGroupName": r["name"], "tags": m["tags"]}),
                 self.aws("logs", "put-retention-policy", {"logGroupName": r["name"], "retentionInDays": 1})))
+        if self.has("bucket"):
+            self.create("bucket", self.create_bucket)
         if self.has("sg"):
             self.create("sg", self.create_security_group)
         self.create("role-exec", lambda r: (
@@ -462,6 +513,17 @@ class Run:
         self.push()
         self.create("fn-cpu", lambda r: self.create_function(r, "cpu", CPU_CONFIG))
         self.ready("cpu", timeout=600)
+
+    def create_bucket(self, r):
+        """Private by default (Block Public Access, no ACLs); same region as the functions; deleted at teardown."""
+        self.aws("s3api", "create-bucket", {"Bucket": r["name"],
+                                             "CreateBucketConfiguration": {"LocationConstraint": self.m["region"]}})
+        self.aws("s3api", "put-bucket-tagging", {"Bucket": r["name"], "Tagging": {"TagSet": self.tag_list()}})
+        for b in self.m["batch_study"]["batches"]:
+            if sha256((ROOT / b["path"]).read_bytes()) != b["sha256"]:
+                raise RuntimeError(f"{b['path']} changed since the plan")
+            self.aws("s3api", "put-object", {"Bucket": r["name"], "Key": b["key"]}, "--body", str(ROOT / b["path"]))
+        self.log("batches-uploaded", bucket=r["name"], objects=len(self.m["batch_study"]["batches"]))
 
     def create_security_group(self, r):
         """No inbound rules; AWS adds the default allow-all outbound rule (logs and image pulls need egress)."""
@@ -602,38 +664,87 @@ class Run:
     def pilot(self):
         """Identical inline fixture on both sides, interleaved pairs, alternating which backend goes first."""
         m = self.m
-        qualifiers = {k: m["versions"][k]["published"] for k in BACKEND}
-        m["versions"]["gpu"]["invoked_qualifier"] = qualifiers["gpu"]
-        results = self.dir / "results.jsonl"
+        m["versions"]["gpu"]["invoked_qualifier"] = m["versions"]["gpu"]["published"]
+        fixture = m["fixture"]
+        expected = [{"id": CLIP_ID, "sha256": fixture["clip_sha256"], "flags": EXPECTED_FLAGS}]
         for pair in range(m["pairs"]):  # pair 0 = first invocation per backend, then repeats; no extra calls
             findings = {}
             for order, kind in enumerate(("cpu", "gpu") if pair % 2 == 0 else ("gpu", "cpu")):
-                if time.monotonic() > self.deadline:
-                    raise TimeoutError("invocation stop time reached; remaining calls refused")
-                record = self.invoke(kind, qualifiers[kind], pair, order)
-                with results.open("a") as out:  # persisted locally before anything can be torn down
-                    out.write(json.dumps(record) + "\n")
+                record = self.call(kind, {"phase": "pilot", "pair": pair, "order": order}, fixture["event"],
+                                   fixture["event_sha256"], expected)
                 if record["problem"]:
                     raise RuntimeError(f"{kind} pair {pair}: {record['problem']}")
                 findings[kind] = record["result"]
             if findings["cpu"] != findings["gpu"]:
                 raise RuntimeError(f"parity mismatch in pair {pair}")
-        self.log("pilot-passed", pairs=m["pairs"], gpu_qualifier=qualifiers["gpu"], results=str(results.name))
+        self.log("pilot-passed", pairs=m["pairs"], gpu_qualifier=m["versions"]["gpu"]["published"], results="results.jsonl")
 
-    def invoke(self, kind, qualifier, pair, order):
+    def study(self):
+        """Per size: one warm-up per backend, then alternating pairs until `pairs` are warm (at most 2 extra).
+        Every clip is checked against the independent ground truth; a throttle or a new environment is recorded and the
+        sample is not counted as warm; any other problem stops the study."""
+        s = self.m["batch_study"]
+        truth_path = ROOT / s["expected_findings"]["path"]
+        if sha256(truth_path.read_bytes()) != s["expected_findings"]["sha256"]:
+            raise RuntimeError("ground-truth manifest changed since the plan")
+        truth = {c["id"]: c for c in json.loads(truth_path.read_text())["clips"]}
+        for b in s["batches"]:
+            expected = [{"id": i, "sha256": truth[i]["sha256"], "flags": truth[i]["expected_flags"]} for i in b["clip_ids"]]
+            ask = lambda kind, pair, order: self.call(kind, {"phase": "study", "size": b["size"], "pair": pair,  # noqa: E731
+                                                             "order": order}, b["event"], b["event_sha256"], expected)
+            for order, kind in enumerate(BACKEND):
+                self.study_ok(ask(kind, -1, order), b["size"])  # warm-up: correctness checked, never timed as warm
+            warm = measured = 0
+            while warm < s["pairs"] and measured < s["pairs"] + s["extra_pairs_max"]:
+                pair = {kind: self.study_ok(ask(kind, measured, order), b["size"])
+                        for order, kind in enumerate(("cpu", "gpu") if measured % 2 == 0 else ("gpu", "cpu"))}
+                if not any(r["problem"] for r in pair.values()) and pair["cpu"]["result"] != pair["gpu"]["result"]:
+                    raise RuntimeError(f"study size {b['size']}: CPU/GPU parity mismatch in pair {measured}")
+                warm += all(r["warm"] for r in pair.values())
+                measured += 1
+            self.log("study-size-done", size=b["size"], warm_pairs=warm, measured_pairs=measured,
+                     **({} if warm >= s["pairs"] else {"note": "fewer warm pairs than planned; this size stays unverified"}))
+        self.log("study-passed", sizes=len(s["batches"]))
+
+    @staticmethod
+    def study_ok(record, size):
+        if record["problem"] and not record["throttled"]:
+            raise RuntimeError(f"study size {size} {record['backend']} pair {record['pair']}: {record['problem']}")
+        return record
+
+    def call(self, kind, fields, event, event_sha256, expected):
+        """One invocation: stop-time check, invoke, warm classification, persisted before anything can be torn down."""
+        if time.monotonic() > self.deadline:
+            raise TimeoutError("invocation stop time reached; remaining calls refused")
+        record = self.invoke(kind, self.m["versions"][kind]["published"], fields, event, event_sha256, expected)
+        last = getattr(self, "last_environment", {}).get(kind)
+        record["warm"] = bool(not record["problem"] and not record["first_in_environment"]
+                              and record["environment_id"] and record["environment_id"] == last)
+        record["not_warm_because"] = None if record["warm"] else (
+            "throttled" if record["throttled"] else "failed" if record["problem"] else "first call in this environment"
+            if record["first_in_environment"] else "environment changed" if last else "first call")
+        if record["environment_id"]:
+            self.last_environment = {**getattr(self, "last_environment", {}), kind: record["environment_id"]}
+        with (self.dir / "results.jsonl").open("a") as out:
+            out.write(json.dumps(record) + "\n")
+        return record
+
+    def invoke(self, kind, qualifier, fields, event, event_sha256, expected):
         m, name = self.m, self.res(f"fn-{kind}")["name"]
-        out = self.dir / "responses" / f"{pair:02d}-{kind}.json"
+        label = "-".join(str(fields[k]) for k in ("size", "pair") if k in fields)
+        out = self.dir / "responses" / f"{fields['phase']}-{label}-{kind}.json"
         out.parent.mkdir(exist_ok=True)
         tail = ("--log-type", "Tail") if kind == "cpu" else ()  # LMI bills instance time, not duration
-        record = {"pair": pair, "order": order, "backend": kind, "qualifier": qualifier, "at": stamp(),
-                  "event_sha256": m["fixture"]["event_sha256"], "attempts": 1, "throttled": False}
+        record = {**fields, "backend": kind, "qualifier": qualifier, "at": stamp(),
+                  "event_sha256": event_sha256, "attempts": 1, "throttled": False}
         sent = time.time()
         start = time.perf_counter()
         try:  # one attempt: the CLI must not retry silently, so every call stays inside the envelope
             meta = self.aws("lambda", "invoke", None, "--function-name", name, "--qualifier", qualifier,
-                            "--payload", f"fileb://{ROOT / m['fixture']['event']}", *tail, str(out), attempts=1)
+                            "--payload", f"fileb://{ROOT / event}", *tail, str(out), attempts=1)
         except AwsError as exc:
-            return {**record, "throttled": exc.code in THROTTLES, "problem": f"invoke refused: {exc.code}", "result": None}
+            return {**record, "throttled": exc.code in THROTTLES, "problem": f"invoke refused: {exc.code}", "result": None,
+                    "environment_id": None, "first_in_environment": False, "clips_checked": 0, "billed_ms": None}
         client_ms = round((time.perf_counter() - start) * 1000, 1)
         try:
             body = json.loads(out.read_text() or "{}")
@@ -642,16 +753,19 @@ class Run:
         results, env = body.get("results") or [], body.get("environment") or {}
         clip = results[0] if len(results) == 1 else {}
         log = base64.b64decode(meta.get("LogResult", "")).decode("utf-8", "replace")
-        billed, init = (re.search(rf"{label}: ([\d.]+) ms", log) for label in ("Billed Duration", "Init Duration"))
-        problem = (f"FunctionError {meta['FunctionError']}: {body.get('errorType')}" if meta.get("FunctionError")
+        billed, init, reported = (re.search(rf"{label}: ([\d.]+) ms", log)
+                                  for label in ("Billed Duration", "Init Duration", "\tDuration"))
+        ids_ok = [(r.get("id"), r.get("sha256")) for r in results] == [(e["id"], e["sha256"]) for e in expected]
+        wrong = [e["id"] for r, e in zip(results, expected) if r.get("flags") != e["flags"]]  # timestamps, reason, peak_hz
+        problem = (("invalid input: " + str(body.get("errorMessage"))[:160] if body.get("errorType") == "ValueError"
+                    else f"FunctionError {meta['FunctionError']}: {body.get('errorType')}") if meta.get("FunctionError")
                    else f"status {meta.get('StatusCode')}" if meta.get("StatusCode") != 200
                    else f"executed version {meta.get('ExecutedVersion')} is not {qualifier}" if meta.get("ExecutedVersion") != qualifier
                    else f"backend {body.get('backend')}: silent fallback refused" if body.get("backend") != BACKEND[kind]
                    else "no CUDA device reported" if kind == "gpu" and not body.get("device")
-                   else f"expected exactly clip {CLIP_ID}, got {[r.get('id') for r in results]}" if clip.get("id") != CLIP_ID
-                   else "clip hash differs from glitch.wav" if clip.get("sha256") != m["fixture"]["clip_sha256"]
+                   else f"clip ids/hashes differ from the input ({len(results)} returned, {len(expected)} sent)" if not ids_ok
                    else "deployed detector revision differs" if body.get("detector_sha256") != m["artifacts"]["detector_sha256"]
-                   else f"finding {clip.get('flags')}" if clip.get("flags") != EXPECTED_FLAGS
+                   else f"finding differs from ground truth for {len(wrong)} clip(s): {wrong[:3]}" if wrong
                    else None)
         first = env.get("invocation") == 1
         return {**record, "status_code": meta.get("StatusCode"), "function_error": meta.get("FunctionError"),  # raw invoke metadata
@@ -659,13 +773,18 @@ class Run:
                 "backend_label": body.get("backend"), "device": body.get("device"), "clip_id": clip.get("id"),
                 "clip_sha256": clip.get("sha256"), "detector_sha256": body.get("detector_sha256"),
                 "client_ms": client_ms, "handler_ms": body.get("handler_ms"),
+                "s3_read_ms": body.get("s3_read_ms"), "detector_ms": body.get("detector_ms"),
+                "reported_ms": float(reported.group(1)) if reported else None,  # GPU: from the saved logs at summary time
                 "billed_ms": float(billed.group(1)) if billed else None,
+                "invalid_input": bool(problem and problem.startswith("invalid input")),
+                "clips_sent": len(expected), "clips_checked": 0 if problem else len(expected),
                 "init_duration_ms": float(init.group(1)) if init else None,
                 "environment_id": env.get("id"), "environment_invocation": env.get("invocation"),
                 "environment_init_ms": env.get("init_ms"),
                 "environment_age_s": round(sent - env["initialized_at"], 1) if env.get("initialized_at") else None,
                 "first_in_environment": first, "cold_start_verified": bool(first and init),
-                "result": clip and {"id": clip["id"], "sha256": clip.get("sha256"), "flags": clip.get("flags")},
+                "result": ({"id": clip["id"], "sha256": clip.get("sha256"), "flags": clip.get("flags")} if clip
+                           else {"clips": len(results), "results_sha256": sha256(json.dumps(results, sort_keys=True).encode())}),
                 "problem": problem}
 
     def summarize(self, passed, clean):
@@ -683,7 +802,7 @@ class Run:
         r = rates()
         timing = {}
         for kind in BACKEND:
-            ok = [x for x in records if x["backend"] == kind and not x["problem"]]
+            ok = [x for x in records if x["backend"] == kind and not x["problem"] and x.get("phase", "pilot") == "pilot"]
             repeats = [x for x in ok if x["pair"] > 0]
             timing[kind] = {
                 "first": {k: ok[0][k] for k in ("client_ms", "handler_ms", "billed_ms", "init_duration_ms",
@@ -701,12 +820,13 @@ class Run:
                               "cpu_ready": seconds("artifacts-pinned", "version-active:cpu"),
                               "gpu_ready": seconds("gpu-clock-start", "version-active:gpu"),
                               "teardown_to_verified": seconds("teardown-start", "verified-no-run-ec2")},
-            "artifacts": {k: {f: v.get(f) for f in ("image_id", "digest", "uri", "base")} for k, v in
+            "artifacts": {k: {f: v.get(f) for f in ("image_id", "digest", "uri", "base", "python", "numpy", "cupy", "boto3")} for k, v in
                           ((m.get("artifacts") or {}).get("images") or {}).items()},
             "detector_sha256": (m.get("artifacts") or {}).get("detector_sha256"),
             "versions": m["versions"], "gpu_instances": m.get("gpu_instances"),
             "invocations": {"total": len(records), "retries": 0, "throttles": sum(x["throttled"] for x in records),
-                            "failed": sum(bool(x["problem"]) for x in records)},
+                            "failed": sum(bool(x["problem"]) for x in records),
+                            **({"invalid_input": sum(x.get("invalid_input", False) for x in records)} if self.has("bucket") else {})},
             "timing": timing,
             "estimated_charges_usd": {
                 "gpu_billable_minutes_upper_bound": round(gpu_minutes, 1),
@@ -720,6 +840,9 @@ class Run:
             "residual_resources": [x["name"] for x in m["resources"] if x["status"] not in ("planned", "deleted")],
             "scope": "Correctness and preliminary timings only; this pilot does not establish a GPU speedup or crossover point.",
         }
+        if self.has("bucket"):
+            summary["study"] = study_summary(m, records, reported_durations(self.dir / "logs"), at, r)
+            summary["scope"] = "Pilot plus batch study; see study.conclusions for what the measurements support."
         (self.dir / "summary.json").write_text(json.dumps(summary, indent=2))
         print(f"   summary: {self.dir / 'summary.json'}")
 
@@ -771,6 +894,11 @@ class Run:
                     self.log("delete-failed", resource=resource["name"], error=str(exc)[:200])
             self.save()
         return clean
+
+    def delete_bucket(self, resource):
+        for item in self.aws("s3api", "list-objects-v2", {"Bucket": resource["name"]}).get("Contents", []):
+            self.aws("s3api", "delete-object", {"Bucket": resource["name"], "Key": item["Key"]})
+        self.aws("s3api", "delete-bucket", {"Bucket": resource["name"]})
 
     def delete_log_group(self, resource):
         events = self.aws("logs", "filter-log-events", {"logGroupName": resource["name"]}).get("events", [])
@@ -830,8 +958,107 @@ class Run:
         return True
 
 
+# ---- study summary ---------------------------------------------------------------------------
+def reported_durations(logs):
+    """request id -> Lambda-reported duration (ms): CPU REPORT lines, GPU (LMI) platform.report records."""
+    found = {}
+    for path in logs.glob("*.json"):
+        for entry in json.loads(path.read_text()):
+            line = re.search(r"REPORT RequestId: (\S+)\s+Duration: ([\d.]+) ms", entry.get("message", ""))
+            if line:
+                found[line.group(1)] = float(line.group(2))
+            elif '"platform.report"' in entry.get("message", ""):
+                record = json.loads(entry["message"])["record"]
+                found[record["requestId"]] = record["metrics"]["durationMs"]
+    return found
+
+
+def spread(values):
+    values = [v for v in values if v is not None]
+    return {"samples": values, "median": statistics.median(values), "min": min(values), "max": max(values)} if values else None
+
+
+def study_summary(m, records, reported, at, r):
+    """Measured: per-sample timings of warm pairs. One-off: whole-session cost per 1,000 checked clips, failed calls
+    included. Modeled: steady-state cost, labelled with its utilization assumption."""
+    s, gb = m["batch_study"], m["settings"]["cpu"]["MemorySize"] / 1024
+    for x in records:
+        x["reported_ms"] = x.get("reported_ms") or reported.get(x.get("request_id"))
+    gpu_hour = r["ec2_hour"] + r["management_hour"]
+    instances = max(1, len(m.get("gpu_instances") or []))
+    span = lambda a, b: (datetime.fromisoformat(at[b]) - datetime.fromisoformat(at[a])).total_seconds() if a in at and b in at else None  # noqa: E731
+    gpu_seconds = {"until_capacity_off_requested": span("gpu-clock-start", "teardown-start"),
+                   "until_teardown_done": span("gpu-clock-start", "teardown-done")}
+    one_off = {}
+    for kind in BACKEND:
+        mine = [x for x in records if x["backend"] == kind]
+        checked = sum(x.get("clips_checked", 0) for x in mine)
+        requests = len(mine) * r["request"]
+        usd = ({k: v and instances * v / 3600 * gpu_hour + requests for k, v in gpu_seconds.items()} if kind == "gpu" else
+               {"billed": sum(x.get("billed_ms") or 0 for x in mine) / 1000 * gb * r["gb_second"] + requests})
+        one_off[kind] = {"calls": len(mine), "failed_calls": sum(bool(x["problem"]) for x in mine), "clips_checked": checked,
+                         "usd": {k: v and round(v, 6) for k, v in usd.items()},
+                         "usd_per_1000_checked_clips": {k: round(v / checked * 1000, 6) if v and checked else None
+                                                        for k, v in usd.items()}}
+    sizes = []
+    for b in s["batches"]:
+        rows = [x for x in records if x.get("phase") == "study" and x.get("size") == b["size"] and x["pair"] >= 0]
+        pairs = sorted({x["pair"] for x in rows})
+        warm_pairs = [p for p in pairs if sum(x["warm"] for x in rows if x["pair"] == p) == 2]
+        per = {}
+        for kind in BACKEND:
+            warm = [x for x in rows if x["backend"] == kind and x["pair"] in warm_pairs]
+            stats = {k: spread([x[k] for x in warm]) for k in ("client_ms", "handler_ms", "s3_read_ms", "detector_ms",
+                                                               "reported_ms", "billed_ms")}
+            median = lambda k: stats[k] and stats[k]["median"]  # noqa: E731
+            busy_ms = median("reported_ms") or median("handler_ms")
+            per[kind] = {
+                "warm_samples": len(warm), "timing_ms": stats,
+                "clips_per_second": {"end_to_end": median("client_ms") and round(b["size"] / median("client_ms") * 1000, 1),
+                                     "handler": median("handler_ms") and round(b["size"] / median("handler_ms") * 1000, 1)},
+                "modeled_usd_per_1000_clips": busy_ms and round(1000 / b["size"] * (
+                    (median("billed_ms") or busy_ms) / 1000 * gb * r["gb_second"] if kind == "cpu"
+                    else busy_ms / 1000 / 3600 * gpu_hour) + 1000 / b["size"] * r["request"], 6),
+            }
+        sizes.append({"size": b["size"], "object_key": b["key"], "object_sha256": b["sha256"], "object_bytes": b["bytes"],
+                      "event_sha256": b["event_sha256"], "measured_pairs": len(pairs), "warm_pairs": len(warm_pairs),
+                      "enough_warm_pairs": len(warm_pairs) >= s["pairs"],
+                      "not_warm": [{k: x[k] for k in ("backend", "pair", "not_warm_because")} for x in rows if not x["warm"]],
+                      **per})
+    ready = [z for z in sizes if z["enough_warm_pairs"]]
+    faster = lambda k: next((z["size"] for z in ready if z["gpu"]["timing_ms"][k] and z["cpu"]["timing_ms"][k]  # noqa: E731
+                             and z["gpu"]["timing_ms"][k]["max"] < z["cpu"]["timing_ms"][k]["min"]), None)
+    cheaper = next((z["size"] for z in ready if z["gpu"]["modeled_usd_per_1000_clips"] is not None
+                    and z["gpu"]["modeled_usd_per_1000_clips"] < z["cpu"]["modeled_usd_per_1000_clips"]), None)
+    return {
+        "bucket": s["bucket"], "region": m["region"], "planned_warm_pairs": s["pairs"],
+        "inputs": {"corpus": s["corpus"], "ground_truth": s["expected_findings"]},
+        "settings": m["settings"],
+        "disclosure": "CPU: standard Lambda, 2,048 MB (Lambda allots CPU in proportion to memory). GPU: Lambda Managed "
+                      "Instances, 4,096 MB at 4 GiB per vCPU, 3 GB accelerator memory, one execution environment with "
+                      "concurrency 1 on a g6.xlarge (4 vCPUs, 16 GiB, one NVIDIA L4). Same region, client, event files "
+                      "and S3 objects for both; calls are sequential.",
+        "timing_boundaries": {"client_ms": "AWS CLI invoke round trip on the operator's machine (end to end, incl. S3 read)",
+                              "handler_ms": "s3_read_ms + detector_ms inside the handler (GPU: after device synchronize)",
+                              "reported_ms": "Lambda-reported duration from the saved logs", "billed_ms": "CPU only"},
+        "sizes": sizes,
+        "one_off": one_off,
+        "modeled_assumption": "Modeled: back-to-back calls of one size; the GPU instance is busy 100% of the time with one "
+                              "call at a time (utilization 1.0), billed for reported duration only. Warm throughput is "
+                              "not continuous occupancy; at utilization u the GPU figure divides by u.",
+        "conclusions": {
+            "first_size_gpu_faster_end_to_end": faster("client_ms"),
+            "first_size_gpu_faster_in_handler": faster("handler_ms"),
+            "first_size_gpu_cheaper_modeled": cheaper,
+            "rule": "faster = GPU warm maximum below CPU warm minimum (ranges do not overlap); cheaper = modeled at "
+                    "utilization 1.0; only sizes with enough warm pairs count; null = no tested size shows it",
+        },
+    }
+
+
 DELETE = {
     "function": lambda r, res: r.aws("lambda", "delete-function", {"FunctionName": res["name"]}),
+    "bucket": lambda r, res: r.delete_bucket(res),
     "capacity-provider": lambda r, res: r.until_free(lambda: r.aws("lambda", "delete-capacity-provider", {
         "CapacityProviderName": res["name"]}), ("ResourceConflictException", "ResourceInUseException")),
     "security-group": lambda r, res: r.delete_security_group(res),
@@ -927,6 +1154,8 @@ def main():
     p.add_argument("--watchdog-minutes", type=int, default=19, help="watchdog deactivates the GPU version after this")
     p.add_argument("--reserve-minutes", type=int, default=8, help="window kept free for teardown and termination")
     p.add_argument("--pairs", type=int, default=6, help="CPU/GPU invocation pairs (first + repeats)")
+    p.add_argument("--study", action="store_true", help="also run the batch study (1/32/256 clips from S3) in the same GPU window")
+    p.add_argument("--study-pairs", type=int, default=5, help="measured warm pairs per batch size (at least 5)")
     sub.add_parser("build", help="build and verify both linux/amd64 images locally")
     for name in ("run", "teardown", "recover"):
         s = sub.add_parser(name)

@@ -26,8 +26,8 @@ Needs Python 3.12 and [uv](https://docs.astral.sh/uv/) (or plain `venv` and `pip
 uv venv -p 3.12 .venv && uv pip install -p .venv -r requirements.txt
 .venv/bin/python rehearse.py        # detector checks on CPU; also on GPU if CuPy and CUDA are present
 python3 article/table.py            # recompute every published number from article/evidence/
-python3 pilot_check.py              # rehearse the whole AWS workflow against a local fake (needs AWS CLI v2, no credentials)
-python3 mutants.py                  # break each safety rule in turn and confirm pilot_check.py catches it
+.venv/bin/python pilot_check.py     # rehearse the whole AWS workflow against a local fake (needs AWS CLI v2, no credentials)
+.venv/bin/python mutants.py         # break each safety rule in turn and confirm pilot_check.py catches it
 ```
 
 `rehearse.py` always runs NumPy on the CPU. If CuPy and a CUDA device are usable, it also runs CuPy and checks that both give identical results. It prints the Python, NumPy and CuPy versions and which backend ran. It makes no network or AWS calls, and it prints no WAV or base64 data.
@@ -77,18 +77,20 @@ Account, profile and Region are fixed at `plan` time in `runs/RUN/manifest.json`
 
 | Command | What it changes | Cost |
 |---|---|---|
-| `pilot.py plan --account ID --profile P --subnets subnet-a,subnet-b [--security-group sg-x]` | Writes the ownership manifest (names, ARNs, tags, policies, planned versions) and the input hashes. Local only | $0 |
+| `pilot.py plan --account ID --profile P --subnets subnet-a,subnet-b [--security-group sg-x] [--study]` | Writes the ownership manifest (names, ARNs, tags, policies, planned versions) and the input hashes, and prints the cost estimate. Local only | $0 |
 | `pilot.py build` | Builds both linux/amd64 images locally, then runs layout, hash, import and handler checks inside them | $0 |
 | `pilot.py run --run-id RUN` | Dry run of the whole run, then teardown, on a copy in `runs/RUN/dryrun/` | $0 |
-| `pilot.py run --run-id RUN --execute` | Creates log groups, a security group with no inbound rules (unless `--security-group` names an existing one), roles and an ECR repo. Then it pushes the images and pins them by digest, creates the CPU function and version 1, arms the watchdog, creates the g6.xlarge capacity provider and the GPU function, publishes version 1, and runs 6 interleaved CPU/GPU pairs. Teardown always runs afterwards | Up to $1.36 at list price for a 30-minute window if all 3 allowed instances run. The passing pilot used one instance, for about $0.06 to $0.16 |
+| `pilot.py run --run-id RUN --execute` | Creates log groups, a security group with no inbound rules (unless `--security-group` names an existing one), roles and an ECR repo. Then it pushes the images and pins them by digest, creates the CPU function and version 1, arms the watchdog, creates the g6.xlarge capacity provider and the GPU function, publishes version 1, and runs 6 interleaved CPU/GPU pairs. With `--study` it then runs the batch study in the same GPU window. Teardown always runs afterwards | Up to $1.37 at list price for a 30-minute window if all 3 allowed instances run. Expected with `--study`: $0.22 (one instance for about 14 minutes). The passing pilot used one instance, for about $0.06 to $0.16 |
 | `pilot.py recover --run-id RUN [--execute]` | After a crash or restart, deletes whatever the manifest says this run started creating | $0, and it stops GPU billing |
 | `pilot.py teardown --run-id RUN [--execute]` | The same cleanup, used at the end of a normal run. It saves the logs locally first and deletes only run-named resources. It then confirms that no run-tagged instances, volumes or network interfaces remain, asking for Lambda-managed resources explicitly, because EC2 hides them from a normal listing | $0 |
+
+**Batch study (`--study`).** Batches of 1, 32 and 256 clips from the seeded corpus go into a run-named S3 bucket, and both functions read the identical object for each size (`s3:GetObject` on that bucket only). For each size there is one warm-up call per backend, then alternating CPU/GPU pairs until 5 pairs are warm. A pair is warm only if neither call failed or was throttled and both reused their execution environment. Up to 2 extra pairs are allowed. Every clip in every response is checked against `fixtures/batch_manifest.json`: timestamps, reason and peak frequency. Invalid input is reported separately, and any other mismatch stops the run. The handlers report S3 read time and detector time separately. `summary.json` gets per-sample timings, median and range, clips per second, Lambda-reported durations, one-off cost per 1,000 checked clips with failed calls counted, a modeled steady-state cost labelled with its utilization assumption, and the first size, if any, where the GPU is clearly faster or cheaper. The GPU function is deleted right after the last call.
 
 **Safety net.** The watchdog is two EventBridge Scheduler one-time schedules. The first deactivates the GPU version (minimum and maximum set to 0) 19 minutes after it is armed, and the second deletes the GPU function 3 minutes later. They run inside AWS, so they still fire if the laptop or the process stops. They cost about $0.000002 per run.
 
 **Outputs.** Each run saves two files:
-- `runs/RUN/results.jsonl` has one record per call. It holds the clip ID and hash, detector revision, backend, device, function version, request ID, invoke status and FunctionError, client/handler/billed ms, environment ID and cold-start evidence.
-- `runs/RUN/summary.json` holds timestamps, artifact digests, setup times, cleanup status and estimated charges.
+- `runs/RUN/results.jsonl` has one record per call. It holds the clip ID and hash, detector revision, backend, device, function version, request ID, invoke status and FunctionError, client/handler/S3-read/detector/billed ms, environment ID, cold-start evidence and whether the call counted as warm.
+- `runs/RUN/summary.json` holds timestamps, artifact digests and library versions, setup times, cleanup status and estimated charges, plus a `study` section for `--study` runs.
 
 `runs/` is not in git because it holds the account ID and raw AWS responses. `python3 article/share.py RUN` makes a copy with account, subnet, security group and VPC IDs removed, and it refuses to finish if any remain.
 
@@ -99,8 +101,8 @@ Account, profile and Region are fixed at `plan` time in `runs/RUN/manifest.json`
 | Check | What it covers | Time |
 |---|---|---|
 | `.venv/bin/python rehearse.py` | Detector results for every fixture, batch sizes 1/32/256 against the seeded manifest, single vs batch equality | seconds |
-| `python3 pilot_check.py` | A passing run and 13 failure cases against `fake_aws.py`. The cases are: failed GPU publication, wrong instance type, handler error, parity mismatch, CPU fallback, throttle, no quota, a GPU instance already running, a network drop, a function that will not delete, SIGTERM mid-run and during teardown, and SIGKILL followed by the watchdog and `recover`. It then replays every AWS CLI call through the real CLI's parameter validator, with no credentials | about 2 min |
-| `python3 mutants.py` | Breaks 15 safety rules in `pilot.py` one at a time, each in a temporary copy, and expects `pilot_check.py` to fail every time | minutes |
+| `.venv/bin/python pilot_check.py` | 20 scenarios against `fake_aws.py`: a passing run, 15 failure and edge cases, and 4 batch-study cases. The failure cases include failed GPU publication, wrong instance type, handler error, parity mismatch, CPU fallback, throttle, no quota, a GPU instance already running, a network drop, a function that will not delete, SIGTERM mid-run and during teardown, and SIGKILL followed by the watchdog and `recover`. The study cases add an environment change, a throttle, a clip that differs from the ground truth, and a corrupt S3 object. It then checks that the IAM policies are run-scoped, and replays every AWS CLI call through the real CLI's parameter validator, with no credentials | about 2 min |
+| `.venv/bin/python mutants.py` | First confirms an unmodified copy passes `pilot_check.py`. Then it breaks 21 safety rules in `pilot.py` one at a time, each in a temporary copy, and expects `pilot_check.py` to fail every time | about 10 min |
 | `python3 article/table.py` | Recomputes every number in the write-up from `article/evidence/`, and checks the embedded audio is the fixture bytes | seconds |
 
 ## Repository layout
@@ -120,5 +122,5 @@ Account, profile and Region are fixed at `plan` time in `runs/RUN/manifest.json`
 
 - The spectral peak is read in 10 Hz bins. A tone 21 to 24 Hz off pitch (for example 1,024 Hz) lands in the 1,020 Hz bin and is not flagged.
 - Windows do not overlap. A glitch that covers only half of a window can lose the peak to the 1,000 Hz tone and go unflagged.
-- The paid run covered one clip per call. Batches of 32 and 256, GPU cold start and the billed amount are not yet measured.
+- The paid run covered one clip per call. The batch-study runner is built and tested offline only. Batches of 32 and 256 on Lambda, GPU cold start, real S3 reads from GPU instances and the billed amount are not yet measured.
 - GPU functions on Lambda Managed Instances are new. The AWS statements here were checked on 2026-12-11 and may change.

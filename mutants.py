@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Checks the checks: `python mutants.py`. Breaks one safety rule of pilot.py at a time in a temporary copy
-and expects pilot_check.py to fail. Local only, no AWS. Takes a few minutes. Exit 1 if any break goes unnoticed.
+and expects pilot_check.py to fail. Local only, no AWS. Takes about 10 minutes. Exit 1 if any break goes unnoticed.
 
 Not listed: removing the CPU/GPU pair comparison in pilot(). It cannot be observed, because every call is
-already compared with the expected finding, clip ID and hash.
+already compared with the expected finding, clip ID and hash. Likewise either half of the warm test alone (first call
+in the environment, same environment ID as before) catches an environment change, so the mutant removes both.
 """
 import concurrent.futures
 import shutil
@@ -32,6 +33,18 @@ MUTANTS = {  # name: (text in pilot.py, replacement)
     "logs deleted without saving them": ('saved.write_text(json.dumps(events, indent=1))', 'pass'),
     "provider log group not recorded": ('self.create("log-provider", lambda r: None)', 'pass'),
     "SIGTERM abandons a running teardown": ('signal.signal(signum, signal.SIG_IGN)', 'pass'),
+    'execution role may read any bucket': ('statement("ReadStudyBatchesOnly", "s3:GetObject", f"arn:aws:s3:::{bucket}/*")',
+        'statement("ReadStudyBatchesOnly", "s3:GetObject", "arn:aws:s3:::*")'),
+    'clips not checked against the ground truth': ('else f"finding differs from ground truth for {len(wrong)} clip(s): {wrong[:3]}" if wrong',
+        'else f"finding differs from ground truth for {len(wrong)} clip(s): {wrong[:3]}" if False'),
+    'environment changes counted as warm': ('bool(not record["problem"] and not record["first_in_environment"]\n                              and record["environment_id"] and record["environment_id"] == last)',
+        'bool(not record["problem"])'),
+    'study bucket left behind': ('"bucket": lambda r, res: r.delete_bucket(res),',
+        '"bucket": lambda r, res: None,'),
+    'invalid input not reported separately': ('if body.get("errorType") == "ValueError"',
+        'if False'),
+    'teardown does not remove the GPU first': ('ordered = list(reversed(self.m["resources"]))',
+        'ordered = list(self.m["resources"])'),
 }
 
 
@@ -40,9 +53,10 @@ def run(item):
     copy = Path(tempfile.mkdtemp()) / f"m{number:02d}"
     shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".venv", "runs", "__pycache__", "tasks"))
     source = (copy / "pilot.py").read_text()
-    if source.count(old) != 1:
-        return name, "STALE", f"pattern found {source.count(old)} times in pilot.py; update mutants.py"
-    (copy / "pilot.py").write_text(source.replace(old, new))
+    if old is not None:  # None = the unmodified baseline
+        if source.count(old) != 1:
+            return name, "STALE", f"pattern found {source.count(old)} times in pilot.py; update mutants.py"
+        (copy / "pilot.py").write_text(source.replace(old, new))
     proc = subprocess.run([sys.executable, "pilot_check.py"], cwd=copy, capture_output=True, text=True)
     lines = [line for line in (proc.stdout + proc.stderr).splitlines() if line.strip()]
     shutil.rmtree(copy.parent)
@@ -50,6 +64,11 @@ def run(item):
 
 
 if __name__ == "__main__":
+    # A mutant only counts as caught if the unmodified copy passes; otherwise a broken setup (e.g. no NumPy) "catches" all.
+    _, verdict, detail = run((0, ("baseline", (None, None))))
+    if verdict != "MISSED":
+        sys.exit(f"FAIL  the unmodified copy fails pilot_check.py, so mutant results mean nothing: {detail}")
+    print("ok     baseline: the unmodified copy passes pilot_check.py")
     with concurrent.futures.ThreadPoolExecutor(3) as pool:
         results = list(pool.map(run, enumerate(MUTANTS.items())))
     for name, verdict, detail in results:

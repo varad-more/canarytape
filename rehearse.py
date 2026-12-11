@@ -154,6 +154,15 @@ for bad_ref, body in [({"s3": {**s3_ref["s3"], "sha256": "0" * 64}}, s3_body),
         pass
 ok("S3 batch event: hash-checked object resolves to the identical batch; wrong hash, >8 MiB, extra keys rejected")
 
+real_client, s3_event.default_client = s3_event.default_client, lambda: StubS3(s3_body)  # stub what the handlers use
+for label, adapter in adapters.items():
+    out = call(adapter, s3_ref)
+    check(out["clips_checked"] == 32 and [r["sha256"] for r in out["results"]] == [m["sha256"] for m in manifest["clips"][:32]]
+          and 0 <= out["s3_read_ms"] and 0 < out["detector_ms"]
+          and abs(out["s3_read_ms"] + out["detector_ms"] - out["handler_ms"]) < 0.01, f"{label}: S3 read time not reported separately")
+s3_event.default_client = real_client
+ok(f"handlers on an S3 event ({', '.join(adapters)}): s3_read_ms + detector_ms = handler_ms, 32 clips checked")
+
 clean_pcm = np.frombuffer(fixtures.named("clean")[44:], "<i2")
 tie_pcm = np.zeros(8000, "<i2")
 tie_pcm[0::8], tie_pcm[4::8] = 3200, -3200  # exactly equal 1000 Hz and 3000 Hz components

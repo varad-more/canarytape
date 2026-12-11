@@ -76,7 +76,7 @@ Wait for the published version to become Active, then hold it to one execution e
 2. Invoke each event on the already active, published version. Check that each invocation's CLI metadata omits FunctionError. A 200 status alone can accompany a handler error.
 3. Show the flags, device and distinct request ID for each result. Play shifted.wav, then reveal its result. The original event carries no expected answer.
 4. Show the function's Monitor tab and the GPU metrics if enough activity has accumulated. A short transform can fall below the dashboard's sampling resolution. The returned CUDA device and completed GPU array calculation give immediate evidence.
-5. Save the real output before tearing down. For a warm latency comparison, take a separate set of repeated calls, disclose batch size, and measure both end-to-end latency and backend time using synchronized operations.
+5. Save the real output before tearing down. For a warm latency comparison, take a separate set of repeated calls, disclose batch size, and measure both end-to-end latency and backend time using synchronized operations. `pilot.py plan ... --study` does this as the batch study: batches of 1, 32 and 256 clips in one run bucket, read by both functions from the same S3 object, one warm-up and at least five alternating warm pairs per size, S3 read time reported apart from detector time, and the bucket deleted at teardown.
 
 ```bash
 for sample in clean glitch shifted; do

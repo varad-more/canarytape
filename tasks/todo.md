@@ -90,12 +90,12 @@ Source kit: ~/Documents/Codex/2026-12-07/re/work/audio-kit (copied here unchange
   - [ ] Bill not reconciled (Cost Explorer API costs $0.01 per request). Article draft: done, see the end of this file
   - [x] Before sharing: runs/ kept out of git; account and network IDs redacted in PREFLIGHT.md and tasks/ (2026-12-11)
 
-## Next stage: batch study (runbook 5) - plan only, nothing built, needs a go-ahead and then a separate paid-run authorization
-- [ ] Handlers report S3 read time and detector time separately (rebuild both images)
-- [ ] pilot.py plan --study: run-named bucket, 3 batch objects, s3:GetObject on that bucket only, bucket in the manifest and teardown
-- [ ] Study phase after the pilot pairs: per size 1/32/256 one warm-up call and 5 measured pairs per backend, alternating order, every clip checked against fixtures/batch_manifest.json
-- [ ] Summary: individual samples, median, range, clips per second, one-off and modeled cost per 1,000 clips, Lambda-reported duration from the saved logs
-- [ ] fake_aws.py S3 + pilot_check scenarios + mutants for the new rules
+## Next stage: batch study (runbook 5) - built and tested offline 2026-12-11 (owner go-ahead: "do 1"); paid run needs its own authorization
+- [x] Handlers report S3 read time and detector time separately (rebuild both images)
+- [x] pilot.py plan --study: run-named bucket, 3 batch objects, s3:GetObject on that bucket only, bucket in the manifest and teardown
+- [x] Study phase after the pilot pairs: per size 1/32/256 one warm-up call and 5 measured pairs per backend, alternating order, every clip checked against fixtures/batch_manifest.json
+- [x] Summary: individual samples, median, range, clips per second, one-off and modeled cost per 1,000 clips, Lambda-reported duration from the saved logs
+- [x] fake_aws.py S3 + pilot_check scenarios + mutants for the new rules
 - Preliminary estimate (from the pilot, not from code): about $0.10 list for one g6.xlarge for 5 to 6 minutes; upper bound unchanged at about $1.36 (3 instances, 30-minute window)
 
 ## Article draft for the Serverless 4x4 submission (2026-12-11, from the pasted brief)
@@ -116,10 +116,12 @@ Source kit: ~/Documents/Codex/2026-12-07/re/work/audio-kit (copied here unchange
 - [x] Check: history scanned for the account ID and 17-hex network IDs; fresh clone runs article/table.py
 
 ## Submission polish + improvements (2026-12-11, owner: "do 1,2 4-6, skip github actions"; then README, description, single-page HTML)
-- [ ] 1/5/6 Batch-study runner, offline at $0: one GPU window for all sizes, capacity off right after, all 256 clips checked on both backends (in progress, separate worker; files: pilot.py, fake_aws.py, pilot_check.py, mutants.py, handlers)
+- [x] 1/5/6 Batch-study runner, offline at $0: one GPU window for all sizes, GPU function deleted first right after the last call, every clip of 1/32/256 checked against the ground truth on both backends. Estimate: expected $0.2220 (1 x g6.xlarge, ~13.6 min), upper bound $1.3665 (3 instances, 30 min)
 - [ ] 1 Paid batch-study run: needs the owner's separate authorization (account, region, estimate, window)
 - [x] 2 Bill: CloudTrail (free) shows one g6.xlarge ever launched (i-06451517bc0e51031, 2026-12-10). Running-only <= 235 s (0.0653 h); until terminated 591-639 s (0.164-0.178 h). One Cost Explorer request ($0.01) distinguishes them; script ready, not run, needs the owner's OK
 - [x] 4 Clips under neutral names: article/clip-a.wav, clip-b.wav (copies of fixtures/clean.wav, glitch.wav); table.py checks the bytes
 - [x] README rewritten (results at a glance, quick start, AWS workflow, testing, layout, limitations); GitHub description and topics set
 - [x] docs/index.html: single self-contained page (audio embedded, inline SVG, no scripts); table.py checks every table cell, quoted number and warm sample on it; rendered light/dark/desktop/390 px
-- [ ] Commit and push after the runner lands
+- [x] Checks (venv Python): rehearse.py PASS; pilot_check.py PASS, 20 scenarios + 1,400 CLI calls validated; table.py exit 0
+- [x] mutants.py now requires the unmodified copy to pass first (a run without NumPy had reported 21/21 caught because the baseline itself failed)
+- [x] Commit and push

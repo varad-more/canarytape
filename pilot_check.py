@@ -4,7 +4,9 @@
 1. Runs pilot.py end to end against fake_aws.py: a passing run, failed GPU publication, a wrong instance type,
    a GPU handler error, a CPU/GPU parity mismatch, a silent CPU fallback, a throttled invoke, no GPU quota,
    a GPU instance already running, a GPU function that will not delete, SIGTERM mid-run and during teardown,
-   and SIGKILL mid-run (then the watchdog fires and `recover` cleans up). Guards no scenario reaches
+   and SIGKILL mid-run (then the watchdog fires and `recover` cleans up). The batch study (--study): a passing study,
+   one GPU environment change plus one throttle, a GPU finding that differs for one clip, and corrupt S3 objects.
+   Guards no scenario reaches
    (invocation stop time, ownership by run name) are called directly.
 2. Checks policies, GPU settings, digest pins and region binding statically.
 3. Replays every AWS CLI call the scenarios issued through the real AWS CLI's own parameter
@@ -167,7 +169,7 @@ run_id = runs["handler"] = plan("--security-group", "sg-0ccc3333")
 proc = pilot("run", run_id, "handler-error")
 manifest = assert_clean(run_id, "handler error")
 last = json.loads((ROOT / "runs" / run_id / "dryrun" / "results.jsonl").read_text().splitlines()[-1])
-check(proc.returncode == 1 and last["backend"] == "gpu" and last["problem"].startswith("FunctionError Unhandled")
+check(proc.returncode == 1 and last["backend"] == "gpu" and (last["problem"] or "").startswith("FunctionError Unhandled")
       and (last["status_code"], last["function_error"]) == (200, "Unhandled"), "handler error")
 check(provider_groups(run_id) == ["sg-0ccc3333"] and "ec2 create-security-group" not in world(run_id)[6],
       "--security-group must use the existing group and create none")
@@ -178,7 +180,7 @@ run_id = runs["parity"] = plan()
 proc = pilot("run", run_id, "parity-mismatch")
 manifest = assert_clean(run_id, "parity mismatch")
 last = json.loads((ROOT / "runs" / run_id / "dryrun" / "results.jsonl").read_text().splitlines()[-1])
-check(proc.returncode == 1 and last["backend"] == "gpu" and last["problem"].startswith("finding")
+check(proc.returncode == 1 and last["backend"] == "gpu" and (last["problem"] or "").startswith("finding")
       and json.loads((ROOT / "runs" / run_id / "dryrun" / "summary.json").read_text())["result"] == "FAIL", "parity mismatch")
 ok("GPU finding differs from CPU: stopped at the first mismatching call, result persisted, everything deleted")
 
@@ -186,7 +188,7 @@ run_id = runs["fallback"] = plan()
 proc = pilot("run", run_id, "cpu-fallback")
 manifest = assert_clean(run_id, "CPU fallback")
 last = json.loads((ROOT / "runs" / run_id / "dryrun" / "results.jsonl").read_text().splitlines()[-1])
-check(proc.returncode == 1 and last["backend"] == "gpu" and "silent fallback refused" in last["problem"],
+check(proc.returncode == 1 and last["backend"] == "gpu" and "silent fallback refused" in (last["problem"] or ""),
       "a GPU function that answers from NumPy/CPU must be refused")
 ok("GPU function answers from NumPy/CPU: refused as a silent fallback at the first GPU call, everything deleted")
 
@@ -284,6 +286,87 @@ except RuntimeError as exc:
     refused = "refusing to delete" in str(exc)
 check(refused and not world(run_id)[1]["violations"], "delete() must refuse a resource that is not named for this run")
 ok("called directly: no invocation after the stop time; delete() refuses a resource not named for this run")
+
+def study_records(run_id):
+    lines = (ROOT / "runs" / run_id / "dryrun" / "results.jsonl").read_text().splitlines()
+    return [r for r in map(json.loads, lines) if r["phase"] == "study"]
+
+
+run_id = runs["study"] = plan("--study")
+proc = pilot("run", run_id)
+sim, state, manifest, owned, live, shared, ops = world(run_id)
+check(proc.returncode == 0 and "result=PASS" in proc.stdout, f"study run failed:\n{proc.stdout[-1500:]}")
+manifest = assert_clean(run_id, "study run")
+study = study_records(run_id)
+batches = {b["size"]: b for b in manifest["batch_study"]["batches"]}
+check(len(study) == 36 and all(not r["problem"] and r["event_sha256"] == batches[r["size"]]["event_sha256"]
+                               and r["clips_checked"] == r["clips_sent"] == r["size"] for r in study),
+      "every study call: its size's S3 event, every clip matching the ground truth")
+check(all(r["s3_read_ms"] is not None and r["detector_ms"] is not None and r["reported_ms"] for r in study
+          if r["backend"] == "cpu") and all(r["s3_read_ms"] is not None for r in study), "S3 read time must be reported separately")
+for size in batches:
+    rows = [r for r in study if r["size"] == size]
+    check(sorted(r["backend"] for r in rows if r["pair"] == -1) == ["cpu", "gpu"]
+          and [next(r for r in rows if r["pair"] == p)["backend"] for p in range(5)] == ["cpu", "gpu", "cpu", "gpu", "cpu"],
+          f"size {size}: one warm-up per backend, then pairs alternating which backend goes first")
+puts = [json.loads(f.read_text()) for f in sorted((sim / "requests").glob("*-s3api-put-object.json"))]
+created = json.loads(next((sim / "requests").glob("*-s3api-create-bucket.json")).read_text())
+check(sorted(p["Key"] for p in puts) == sorted(b["key"] for b in batches.values()) and {p["Bucket"] for p in puts} == {f"{run_id}-batches"}
+      and created["CreateBucketConfiguration"]["LocationConstraint"] == manifest["region"]
+      and ops.index("s3api put-bucket-tagging") < ops.index("lambda invoke"), "three tagged objects in a run bucket in the run's region")
+reads = [s for s in manifest["policies"]["execution"]["Statement"] if "s3:" in json.dumps(s["Action"])]
+check([(s["Action"], s["Resource"]) for s in reads] == [("s3:GetObject", f"arn:aws:s3:::{run_id}-batches/*")],
+      "the functions may only read objects in this run's bucket")
+last_invoke = max(i for i, c in enumerate(state["calls"]) if c.get("op") == "lambda invoke")
+first_change = next(c for c in state["calls"][last_invoke + 1:] if c.get("op") not in ("sts get-caller-identity", None))
+request = first_change["argv"][first_change["argv"].index("--cli-input-json") + 1].removeprefix("file://")
+check(first_change["op"] == "lambda delete-function" and json.loads(Path(request).read_text())["FunctionName"] == f"{run_id}-gpu",
+      "the GPU function (and with it the capacity) must be the first thing removed after the last call")
+summary = json.loads((sim / "summary.json").read_text())
+st = summary["study"]
+check(summary["invocations"]["invalid_input"] == 0 and all(
+    z["warm_pairs"] == 5 and z["enough_warm_pairs"] and all(
+        len(z[k]["timing_ms"]["client_ms"]["samples"]) == 5 and z[k]["timing_ms"]["s3_read_ms"] and z[k]["timing_ms"]["reported_ms"]
+        and z[k]["clips_per_second"]["end_to_end"] and z[k]["modeled_usd_per_1000_clips"] for k in ("cpu", "gpu"))
+    for z in st["sizes"]), "summary: warm samples, median/range, S3 read, Lambda-reported duration, clips/s, modeled cost per size")
+check(all(st["one_off"][k]["clips_checked"] == 6 + 6 * (1 + 32 + 256) for k in ("cpu", "gpu"))
+      and st["one_off"]["gpu"]["usd_per_1000_checked_clips"]["until_teardown_done"]
+      and "utilization" in st["modeled_assumption"] and set(st["conclusions"]) >= {
+          "first_size_gpu_faster_end_to_end", "first_size_gpu_cheaper_modeled"}
+      and st["inputs"]["ground_truth"]["sha256"] == hashlib.sha256((ROOT / "fixtures" / "batch_manifest.json").read_bytes()).hexdigest(),
+      "summary: one-off cost per 1,000 checked clips, labelled model, conclusions, input digests")
+ok("batch study: 3 tagged S3 objects, read-only grant on this bucket, one warm-up + 5 alternating warm pairs per size, "
+   "every clip of 1/32/256 matches the ground truth on both backends, S3 read time separate, GPU removed first after the "
+   "last call, bucket deleted, summary complete")
+
+run_id = runs["study-noise"] = plan("--study")
+proc = pilot("run", run_id, "study-noise")
+manifest = assert_clean(run_id, "study noise")
+study = study_records(run_id)
+summary = json.loads((ROOT / "runs" / run_id / "dryrun" / "summary.json").read_text())
+noisy = sorted(r["not_warm_because"] for r in study if not r["warm"] and r["pair"] >= 0)
+check(proc.returncode == 0 and noisy == ["first call in this environment", "throttled"]
+      and [z["measured_pairs"] for z in summary["study"]["sizes"]] == [6, 6, 5]
+      and all(z["warm_pairs"] == 5 for z in summary["study"]["sizes"]) and summary["invocations"]["throttles"] == 1,
+      f"environment change / throttle must be marked not warm and replaced by one extra pair: {noisy}")
+ok("study with a GPU environment change and a throttle: both recorded as not warm, one extra pair each, PASS")
+
+run_id = runs["study-mismatch"] = plan("--study")
+proc = pilot("run", run_id, "study-mismatch")
+manifest = assert_clean(run_id, "study mismatch")
+last = study_records(run_id)[-1]
+check(proc.returncode == 1 and (last["backend"], last["size"]) == ("gpu", 32) and (last["problem"] or "").startswith("finding differs")
+      and "s20261209-017" in (last["problem"] or ""), f"one wrong clip in 32 must stop the study: {last.get('problem')}")
+ok("one GPU clip of 32 differs from the ground truth: study stopped, clip named, everything deleted")
+
+run_id = runs["s3-corrupt"] = plan("--study")
+proc = pilot("run", run_id, "s3-corrupt")
+manifest = assert_clean(run_id, "corrupt S3 object")
+last = study_records(run_id)[-1]
+summary = json.loads((ROOT / "runs" / run_id / "dryrun" / "summary.json").read_text())
+check(proc.returncode == 1 and last["invalid_input"] and (last["problem"] or "").startswith("invalid input")
+      and summary["invocations"]["invalid_input"] == 1, "a corrupt batch object must be reported as invalid input")
+ok("corrupt S3 object: rejected by the handler's sha256 check, reported as invalid input, everything deleted")
 
 # ---- static checks -------------------------------------------------------------------------------
 m = json.loads((ROOT / "runs" / runs["pass"] / "manifest.json").read_text())

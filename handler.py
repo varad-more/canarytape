@@ -18,15 +18,19 @@ ENVIRONMENT = {"id": uuid.uuid4().hex[:12], "initialized_at": INIT_STARTED,
 def handler(event, context):
     ENVIRONMENT["invocation"] += 1  # concurrency is 1 per environment
     start = time.perf_counter()
-    result = run(resolve(event), cp)
+    batch = resolve(event)  # S3 events: GET + sha256 check; inline events: no-op
+    read = time.perf_counter()
+    result = run(batch, cp)
     cp.cuda.Device().synchronize()  # every queued kernel has finished before the timer stops
-    handler_ms = round((time.perf_counter() - start) * 1000, 3)
+    end = time.perf_counter()
     device = cp.cuda.runtime.getDeviceProperties(cp.cuda.Device().id)["name"]
     return {
         **result,
         "device": device.decode() if isinstance(device, bytes) else device,
         "request_id": context.aws_request_id,
-        "handler_ms": handler_ms,
+        "handler_ms": round((end - start) * 1000, 3),  # s3_read_ms + detector_ms
+        "s3_read_ms": round((read - start) * 1000, 3),
+        "detector_ms": round((end - read) * 1000, 3),
         "detector_sha256": DETECTOR_SHA256,
         "environment": dict(ENVIRONMENT),
     }
