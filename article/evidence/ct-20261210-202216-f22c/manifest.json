@@ -1,0 +1,931 @@
+{
+  "run_id": "ct-20261210-202216-f22c",
+  "account": "ACCOUNT",
+  "profile": "default",
+  "region": "us-east-2",
+  "created_at": "2026-12-10T20:22:16+00:00",
+  "status": "passed",
+  "tags": {
+    "canarytape:run-id": "ct-20261210-202216-f22c",
+    "canarytape:owner": "canarytape-pilot"
+  },
+  "shared": {
+    "subnet_ids": [
+      "subnet-REDACTED",
+      "subnet-REDACTED",
+      "subnet-REDACTED"
+    ],
+    "security_group_ids": [],
+    "rule": "existing and approved; never created, modified or deleted by this tool"
+  },
+  "window_minutes": 30,
+  "watchdog_minutes": 19,
+  "reserve_minutes": 8,
+  "pairs": 6,
+  "settings": {
+    "cpu": {
+      "MemorySize": 2048,
+      "Timeout": 60,
+      "Architectures": [
+        "x86_64"
+      ]
+    },
+    "gpu": {
+      "MemorySize": 4096,
+      "Timeout": 300,
+      "Architectures": [
+        "x86_64"
+      ],
+      "AcceleratorConfig": {
+        "AcceleratorMemorySize": 3
+      }
+    },
+    "gpu_environment": {
+      "ExecutionEnvironmentMemoryGiBPerVCpu": 4,
+      "PerExecutionEnvironmentMaxConcurrency": 1
+    },
+    "provider": {
+      "InstanceRequirements": {
+        "Architectures": [
+          "x86_64"
+        ],
+        "AllowedInstanceTypes": [
+          "g6.xlarge"
+        ]
+      },
+      "CapacityProviderScalingConfig": {
+        "ScalingMode": "Auto",
+        "MaxVCpuCount": 12
+      }
+    }
+  },
+  "fixture": {
+    "clip": "fixtures/glitch.wav",
+    "clip_id": "glitch",
+    "clip_sha256": "3ef3e3f91bf40a51f65707c8b347189d70543f70b6f7352941226f2ee518ff5a",
+    "event": "runs/ct-20261210-202216-f22c/pilot_event.json",
+    "event_sha256": "b2dee7b1a379cb12629ee3b360b3d455840eefd1202899970cb4bcea5e1cb426",
+    "expected_flags": [
+      {
+        "start_ms": 600,
+        "end_ms": 700,
+        "peak_hz": 3000,
+        "reason": "off_pitch"
+      }
+    ]
+  },
+  "versions": {
+    "cpu": {
+      "planned": "1",
+      "published": "1"
+    },
+    "gpu": {
+      "planned": "1",
+      "published": "1",
+      "invoked_qualifier": "1"
+    }
+  },
+  "artifacts": {
+    "built_at": "2026-12-10T04:41:52+00:00",
+    "detector_sha256": "34b1d5c369c0e496f8fd3def49af5488c9af348b8f05a7c7b8345808554c744a",
+    "sources": {
+      "detector.py": "34b1d5c369c0e496f8fd3def49af5488c9af348b8f05a7c7b8345808554c744a",
+      "s3_event.py": "0b303bd055d1f6178bc673dd8d8bf28daab09c0d027fd454d04b75095bcf9767",
+      "cpu_handler.py": "89b5dd152ccf00e314603e028ca3d4ec0267ff74d0b5a2614213531672e0070f",
+      "handler.py": "6ba738d11ce6d474b223d9359f905d8f73a1120d0c25a77da4937f8f3ffad85a"
+    },
+    "images": {
+      "cpu": {
+        "tag": "canarytape-cpu:34b1d5c369c0",
+        "image_id": "sha256:f9865f586c9b432642296b53234f169380728c78ad24a3a2e4e8f227f35ab127",
+        "base": "public.ecr.aws/lambda/python@sha256:e5fa8e8fd803f1095301bf265a4b9ccbf772573f3f3aed53d3e2bd6c0071d8ea",
+        "python": "3.12.16",
+        "numpy": "2.2.6",
+        "cupy": null,
+        "boto3": "1.43.127",
+        "files": [
+          "bin",
+          "cpu_handler.py",
+          "detector.py",
+          "numpy",
+          "numpy-2.2.6.dist-info",
+          "numpy.libs",
+          "requirements.txt",
+          "s3_event.py"
+        ],
+        "digest": "sha256:f9865f586c9b432642296b53234f169380728c78ad24a3a2e4e8f227f35ab127",
+        "uri": "ACCOUNT.dkr.ecr.us-east-2.amazonaws.com/ct-20261210-202216-f22c@sha256:f9865f586c9b432642296b53234f169380728c78ad24a3a2e4e8f227f35ab127"
+      },
+      "gpu": {
+        "tag": "canarytape-gpu:34b1d5c369c0",
+        "image_id": "sha256:582b0f129545a9e67e41345e5722373f858121902d5f6f2b77e8f6ce702c97d3",
+        "base": "public.ecr.aws/lambda/deep-learning-containers/cupy@sha256:ad7ba3e209640e0b66cc9ab3bd790257fbe49727f456602bbd6f3efaa9541b4c",
+        "python": "3.13.18",
+        "numpy": "2.4.2",
+        "cupy": "14.0.1",
+        "boto3": "1.40.4",
+        "files": [
+          "detector.py",
+          "handler.py",
+          "s3_event.py"
+        ],
+        "digest": "sha256:582b0f129545a9e67e41345e5722373f858121902d5f6f2b77e8f6ce702c97d3",
+        "uri": "ACCOUNT.dkr.ecr.us-east-2.amazonaws.com/ct-20261210-202216-f22c@sha256:582b0f129545a9e67e41345e5722373f858121902d5f6f2b77e8f6ce702c97d3"
+      }
+    }
+  },
+  "policies": {
+    "lambda_trust": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Effect": "Allow",
+          "Principal": {
+            "Service": "lambda.amazonaws.com"
+          },
+          "Action": "sts:AssumeRole"
+        }
+      ]
+    },
+    "scheduler_trust": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Effect": "Allow",
+          "Principal": {
+            "Service": "scheduler.amazonaws.com"
+          },
+          "Action": "sts:AssumeRole",
+          "Condition": {
+            "StringEquals": {
+              "aws:SourceAccount": "ACCOUNT"
+            }
+          }
+        }
+      ]
+    },
+    "execution": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Sid": "RunLogStreamsOnly",
+          "Effect": "Allow",
+          "Action": [
+            "logs:CreateLogStream",
+            "logs:PutLogEvents"
+          ],
+          "Resource": [
+            "arn:aws:logs:us-east-2:ACCOUNT:log-group:/aws/lambda/ct-20261210-202216-f22c-cpu:*",
+            "arn:aws:logs:us-east-2:ACCOUNT:log-group:/aws/lambda/ct-20261210-202216-f22c-gpu:*"
+          ]
+        }
+      ]
+    },
+    "watchdog": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Sid": "StopThisRunsGpuOnly",
+          "Effect": "Allow",
+          "Action": [
+            "lambda:PutFunctionScalingConfig",
+            "lambda:DeleteFunction"
+          ],
+          "Resource": [
+            "arn:aws:lambda:us-east-2:ACCOUNT:function:ct-20261210-202216-f22c-gpu",
+            "arn:aws:lambda:us-east-2:ACCOUNT:function:ct-20261210-202216-f22c-gpu:*"
+          ]
+        }
+      ]
+    },
+    "caller_minimum_for_review": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Sid": "ReadOnlyNoResourceLevel",
+          "Effect": "Allow",
+          "Action": [
+            "sts:GetCallerIdentity",
+            "ecr:GetAuthorizationToken",
+            "ec2:DescribeInstances",
+            "ec2:DescribeVolumes",
+            "ec2:DescribeNetworkInterfaces",
+            "ec2:DescribeSubnets",
+            "ec2:DescribeSecurityGroups"
+          ],
+          "Resource": "*"
+        },
+        {
+          "Sid": "RunSecurityGroupInVpc",
+          "Effect": "Allow",
+          "Action": "ec2:CreateSecurityGroup",
+          "Resource": "arn:aws:ec2:us-east-2:ACCOUNT:vpc/*"
+        },
+        {
+          "Sid": "RunSecurityGroupTagged",
+          "Effect": "Allow",
+          "Action": [
+            "ec2:CreateSecurityGroup",
+            "ec2:CreateTags"
+          ],
+          "Resource": "arn:aws:ec2:us-east-2:ACCOUNT:security-group/*",
+          "Condition": {
+            "StringEquals": {
+              "aws:RequestTag/canarytape:run-id": "ct-20261210-202216-f22c"
+            }
+          }
+        },
+        {
+          "Sid": "DeleteRunSecurityGroupOnly",
+          "Effect": "Allow",
+          "Action": "ec2:DeleteSecurityGroup",
+          "Resource": "arn:aws:ec2:us-east-2:ACCOUNT:security-group/*",
+          "Condition": {
+            "StringEquals": {
+              "aws:ResourceTag/canarytape:run-id": "ct-20261210-202216-f22c"
+            }
+          }
+        },
+        {
+          "Sid": "RunLogGroups",
+          "Effect": "Allow",
+          "Action": [
+            "logs:CreateLogGroup",
+            "logs:PutRetentionPolicy",
+            "logs:TagResource",
+            "logs:FilterLogEvents",
+            "logs:DeleteLogGroup"
+          ],
+          "Resource": [
+            "arn:aws:logs:us-east-2:ACCOUNT:log-group:/aws/lambda/ct-20261210-202216-f22c-cpu",
+            "arn:aws:logs:us-east-2:ACCOUNT:log-group:/aws/lambda/ct-20261210-202216-f22c-gpu",
+            "arn:aws:logs:us-east-2:ACCOUNT:log-group:/aws/lambda/ct-20261210-202216-f22c-cpu:*",
+            "arn:aws:logs:us-east-2:ACCOUNT:log-group:/aws/lambda/ct-20261210-202216-f22c-gpu:*"
+          ]
+        },
+        {
+          "Sid": "RunRoles",
+          "Effect": "Allow",
+          "Action": [
+            "iam:CreateRole",
+            "iam:TagRole",
+            "iam:GetRole",
+            "iam:PutRolePolicy",
+            "iam:ListRolePolicies",
+            "iam:ListAttachedRolePolicies",
+            "iam:DeleteRolePolicy",
+            "iam:DetachRolePolicy",
+            "iam:DeleteRole"
+          ],
+          "Resource": [
+            "arn:aws:iam::ACCOUNT:role/ct-20261210-202216-f22c-exec",
+            "arn:aws:iam::ACCOUNT:role/ct-20261210-202216-f22c-operator",
+            "arn:aws:iam::ACCOUNT:role/ct-20261210-202216-f22c-watchdog"
+          ]
+        },
+        {
+          "Sid": "OperatorPolicyOnly",
+          "Effect": "Allow",
+          "Action": "iam:AttachRolePolicy",
+          "Resource": "arn:aws:iam::ACCOUNT:role/ct-20261210-202216-f22c-operator",
+          "Condition": {
+            "ArnEquals": {
+              "iam:PolicyARN": "arn:aws:iam::aws:policy/AWSLambdaManagedEC2ResourceOperator"
+            }
+          }
+        },
+        {
+          "Sid": "PassRunRolesToLambda",
+          "Effect": "Allow",
+          "Action": "iam:PassRole",
+          "Resource": [
+            "arn:aws:iam::ACCOUNT:role/ct-20261210-202216-f22c-exec",
+            "arn:aws:iam::ACCOUNT:role/ct-20261210-202216-f22c-operator"
+          ],
+          "Condition": {
+            "StringEquals": {
+              "iam:PassedToService": "lambda.amazonaws.com"
+            }
+          }
+        },
+        {
+          "Sid": "PassWatchdogRole",
+          "Effect": "Allow",
+          "Action": "iam:PassRole",
+          "Resource": "arn:aws:iam::ACCOUNT:role/ct-20261210-202216-f22c-watchdog",
+          "Condition": {
+            "StringEquals": {
+              "iam:PassedToService": "scheduler.amazonaws.com"
+            }
+          }
+        },
+        {
+          "Sid": "RunRepository",
+          "Effect": "Allow",
+          "Action": [
+            "ecr:CreateRepository",
+            "ecr:TagResource",
+            "ecr:DescribeImages",
+            "ecr:DeleteRepository",
+            "ecr:BatchCheckLayerAvailability",
+            "ecr:InitiateLayerUpload",
+            "ecr:UploadLayerPart",
+            "ecr:CompleteLayerUpload",
+            "ecr:PutImage",
+            "ecr:BatchGetImage",
+            "ecr:GetDownloadUrlForLayer"
+          ],
+          "Resource": "arn:aws:ecr:us-east-2:ACCOUNT:repository/ct-20261210-202216-f22c"
+        },
+        {
+          "Sid": "RunFunctions",
+          "Effect": "Allow",
+          "Action": [
+            "lambda:CreateFunction",
+            "lambda:TagResource",
+            "lambda:GetFunction",
+            "lambda:GetFunctionConfiguration",
+            "lambda:PublishVersion",
+            "lambda:ListVersionsByFunction",
+            "lambda:InvokeFunction",
+            "lambda:DeleteFunction",
+            "lambda:PutFunctionScalingConfig"
+          ],
+          "Resource": [
+            "arn:aws:lambda:us-east-2:ACCOUNT:function:ct-20261210-202216-f22c-cpu",
+            "arn:aws:lambda:us-east-2:ACCOUNT:function:ct-20261210-202216-f22c-gpu",
+            "arn:aws:lambda:us-east-2:ACCOUNT:function:ct-20261210-202216-f22c-cpu:*",
+            "arn:aws:lambda:us-east-2:ACCOUNT:function:ct-20261210-202216-f22c-gpu:*"
+          ]
+        },
+        {
+          "Sid": "RunCapacityProvider",
+          "Effect": "Allow",
+          "Action": [
+            "lambda:CreateCapacityProvider",
+            "lambda:GetCapacityProvider",
+            "lambda:DeleteCapacityProvider",
+            "lambda:PassCapacityProvider",
+            "lambda:TagResource"
+          ],
+          "Resource": "arn:aws:lambda:us-east-2:ACCOUNT:capacity-provider:ct-20261210-202216-f22c-gpu-cp"
+        },
+        {
+          "Sid": "RunSchedules",
+          "Effect": "Allow",
+          "Action": [
+            "scheduler:CreateSchedule",
+            "scheduler:GetSchedule",
+            "scheduler:DeleteSchedule"
+          ],
+          "Resource": [
+            "arn:aws:scheduler:us-east-2:ACCOUNT:schedule/default/ct-20261210-202216-f22c-wd-deactivate",
+            "arn:aws:scheduler:us-east-2:ACCOUNT:schedule/default/ct-20261210-202216-f22c-wd-delete"
+          ]
+        },
+        {
+          "Sid": "FirstCapacityProviderOnly",
+          "Effect": "Allow",
+          "Action": "iam:CreateServiceLinkedRole",
+          "Resource": "*",
+          "Condition": {
+            "StringEquals": {
+              "iam:AWSServiceName": "lambda.amazonaws.com"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "batch_study": {
+    "status": "not created in the pilot; needs its own approved run",
+    "bucket": "ct-20261210-202216-f22c-batches",
+    "region_rule": "same region as functions and ECR",
+    "expected_findings": {
+      "path": "fixtures/batch_manifest.json",
+      "sha256": "99ee2750fd605da9a8262b80ee1fac7149a7a2fa6a71b116850c296c29026a92"
+    },
+    "event_shape": {
+      "s3": {
+        "bucket": "<bucket>",
+        "key": "<key>",
+        "sha256": "<sha256>"
+      }
+    },
+    "batches": [
+      {
+        "size": 1,
+        "key": "ct-20261210-202216-f22c/batch-001.json",
+        "sha256": "a02e417a83da8329b7c4ff85e5d7e7774c1cdd61db3190f924d339cd50097e23",
+        "bytes": 21447,
+        "clip_ids": [
+          "s20261209-000"
+        ]
+      },
+      {
+        "size": 32,
+        "key": "ct-20261210-202216-f22c/batch-032.json",
+        "sha256": "900981c7519ab658ecef4be7da3b6c4c6cfb928b0d597234b6dfeede153830bb",
+        "bytes": 685932,
+        "clip_ids": [
+          "s20261209-000",
+          "s20261209-001",
+          "s20261209-002",
+          "s20261209-003",
+          "s20261209-004",
+          "s20261209-005",
+          "s20261209-006",
+          "s20261209-007",
+          "s20261209-008",
+          "s20261209-009",
+          "s20261209-010",
+          "s20261209-011",
+          "s20261209-012",
+          "s20261209-013",
+          "s20261209-014",
+          "s20261209-015",
+          "s20261209-016",
+          "s20261209-017",
+          "s20261209-018",
+          "s20261209-019",
+          "s20261209-020",
+          "s20261209-021",
+          "s20261209-022",
+          "s20261209-023",
+          "s20261209-024",
+          "s20261209-025",
+          "s20261209-026",
+          "s20261209-027",
+          "s20261209-028",
+          "s20261209-029",
+          "s20261209-030",
+          "s20261209-031"
+        ]
+      },
+      {
+        "size": 256,
+        "key": "ct-20261210-202216-f22c/batch-256.json",
+        "sha256": "8c82389d28e1f240ad869793a72ea93bb2efc640c4fd63f74a6a8a2d0119a9c2",
+        "bytes": 5487372,
+        "clip_ids": [
+          "s20261209-000",
+          "s20261209-001",
+          "s20261209-002",
+          "s20261209-003",
+          "s20261209-004",
+          "s20261209-005",
+          "s20261209-006",
+          "s20261209-007",
+          "s20261209-008",
+          "s20261209-009",
+          "s20261209-010",
+          "s20261209-011",
+          "s20261209-012",
+          "s20261209-013",
+          "s20261209-014",
+          "s20261209-015",
+          "s20261209-016",
+          "s20261209-017",
+          "s20261209-018",
+          "s20261209-019",
+          "s20261209-020",
+          "s20261209-021",
+          "s20261209-022",
+          "s20261209-023",
+          "s20261209-024",
+          "s20261209-025",
+          "s20261209-026",
+          "s20261209-027",
+          "s20261209-028",
+          "s20261209-029",
+          "s20261209-030",
+          "s20261209-031",
+          "s20261209-032",
+          "s20261209-033",
+          "s20261209-034",
+          "s20261209-035",
+          "s20261209-036",
+          "s20261209-037",
+          "s20261209-038",
+          "s20261209-039",
+          "s20261209-040",
+          "s20261209-041",
+          "s20261209-042",
+          "s20261209-043",
+          "s20261209-044",
+          "s20261209-045",
+          "s20261209-046",
+          "s20261209-047",
+          "s20261209-048",
+          "s20261209-049",
+          "s20261209-050",
+          "s20261209-051",
+          "s20261209-052",
+          "s20261209-053",
+          "s20261209-054",
+          "s20261209-055",
+          "s20261209-056",
+          "s20261209-057",
+          "s20261209-058",
+          "s20261209-059",
+          "s20261209-060",
+          "s20261209-061",
+          "s20261209-062",
+          "s20261209-063",
+          "s20261209-064",
+          "s20261209-065",
+          "s20261209-066",
+          "s20261209-067",
+          "s20261209-068",
+          "s20261209-069",
+          "s20261209-070",
+          "s20261209-071",
+          "s20261209-072",
+          "s20261209-073",
+          "s20261209-074",
+          "s20261209-075",
+          "s20261209-076",
+          "s20261209-077",
+          "s20261209-078",
+          "s20261209-079",
+          "s20261209-080",
+          "s20261209-081",
+          "s20261209-082",
+          "s20261209-083",
+          "s20261209-084",
+          "s20261209-085",
+          "s20261209-086",
+          "s20261209-087",
+          "s20261209-088",
+          "s20261209-089",
+          "s20261209-090",
+          "s20261209-091",
+          "s20261209-092",
+          "s20261209-093",
+          "s20261209-094",
+          "s20261209-095",
+          "s20261209-096",
+          "s20261209-097",
+          "s20261209-098",
+          "s20261209-099",
+          "s20261209-100",
+          "s20261209-101",
+          "s20261209-102",
+          "s20261209-103",
+          "s20261209-104",
+          "s20261209-105",
+          "s20261209-106",
+          "s20261209-107",
+          "s20261209-108",
+          "s20261209-109",
+          "s20261209-110",
+          "s20261209-111",
+          "s20261209-112",
+          "s20261209-113",
+          "s20261209-114",
+          "s20261209-115",
+          "s20261209-116",
+          "s20261209-117",
+          "s20261209-118",
+          "s20261209-119",
+          "s20261209-120",
+          "s20261209-121",
+          "s20261209-122",
+          "s20261209-123",
+          "s20261209-124",
+          "s20261209-125",
+          "s20261209-126",
+          "s20261209-127",
+          "s20261209-128",
+          "s20261209-129",
+          "s20261209-130",
+          "s20261209-131",
+          "s20261209-132",
+          "s20261209-133",
+          "s20261209-134",
+          "s20261209-135",
+          "s20261209-136",
+          "s20261209-137",
+          "s20261209-138",
+          "s20261209-139",
+          "s20261209-140",
+          "s20261209-141",
+          "s20261209-142",
+          "s20261209-143",
+          "s20261209-144",
+          "s20261209-145",
+          "s20261209-146",
+          "s20261209-147",
+          "s20261209-148",
+          "s20261209-149",
+          "s20261209-150",
+          "s20261209-151",
+          "s20261209-152",
+          "s20261209-153",
+          "s20261209-154",
+          "s20261209-155",
+          "s20261209-156",
+          "s20261209-157",
+          "s20261209-158",
+          "s20261209-159",
+          "s20261209-160",
+          "s20261209-161",
+          "s20261209-162",
+          "s20261209-163",
+          "s20261209-164",
+          "s20261209-165",
+          "s20261209-166",
+          "s20261209-167",
+          "s20261209-168",
+          "s20261209-169",
+          "s20261209-170",
+          "s20261209-171",
+          "s20261209-172",
+          "s20261209-173",
+          "s20261209-174",
+          "s20261209-175",
+          "s20261209-176",
+          "s20261209-177",
+          "s20261209-178",
+          "s20261209-179",
+          "s20261209-180",
+          "s20261209-181",
+          "s20261209-182",
+          "s20261209-183",
+          "s20261209-184",
+          "s20261209-185",
+          "s20261209-186",
+          "s20261209-187",
+          "s20261209-188",
+          "s20261209-189",
+          "s20261209-190",
+          "s20261209-191",
+          "s20261209-192",
+          "s20261209-193",
+          "s20261209-194",
+          "s20261209-195",
+          "s20261209-196",
+          "s20261209-197",
+          "s20261209-198",
+          "s20261209-199",
+          "s20261209-200",
+          "s20261209-201",
+          "s20261209-202",
+          "s20261209-203",
+          "s20261209-204",
+          "s20261209-205",
+          "s20261209-206",
+          "s20261209-207",
+          "s20261209-208",
+          "s20261209-209",
+          "s20261209-210",
+          "s20261209-211",
+          "s20261209-212",
+          "s20261209-213",
+          "s20261209-214",
+          "s20261209-215",
+          "s20261209-216",
+          "s20261209-217",
+          "s20261209-218",
+          "s20261209-219",
+          "s20261209-220",
+          "s20261209-221",
+          "s20261209-222",
+          "s20261209-223",
+          "s20261209-224",
+          "s20261209-225",
+          "s20261209-226",
+          "s20261209-227",
+          "s20261209-228",
+          "s20261209-229",
+          "s20261209-230",
+          "s20261209-231",
+          "s20261209-232",
+          "s20261209-233",
+          "s20261209-234",
+          "s20261209-235",
+          "s20261209-236",
+          "s20261209-237",
+          "s20261209-238",
+          "s20261209-239",
+          "s20261209-240",
+          "s20261209-241",
+          "s20261209-242",
+          "s20261209-243",
+          "s20261209-244",
+          "s20261209-245",
+          "s20261209-246",
+          "s20261209-247",
+          "s20261209-248",
+          "s20261209-249",
+          "s20261209-250",
+          "s20261209-251",
+          "s20261209-252",
+          "s20261209-253",
+          "s20261209-254",
+          "s20261209-255"
+        ]
+      }
+    ]
+  },
+  "resources": [
+    {
+      "key": "log-cpu",
+      "kind": "log-group",
+      "name": "/aws/lambda/ct-20261210-202216-f22c-cpu",
+      "arn": "arn:aws:logs:us-east-2:ACCOUNT:log-group:/aws/lambda/ct-20261210-202216-f22c-cpu",
+      "status": "deleted"
+    },
+    {
+      "key": "log-gpu",
+      "kind": "log-group",
+      "name": "/aws/lambda/ct-20261210-202216-f22c-gpu",
+      "arn": "arn:aws:logs:us-east-2:ACCOUNT:log-group:/aws/lambda/ct-20261210-202216-f22c-gpu",
+      "status": "deleted"
+    },
+    {
+      "key": "sg",
+      "kind": "security-group",
+      "name": "ct-20261210-202216-f22c-sg",
+      "arn": "arn:aws:ec2:us-east-2:ACCOUNT:security-group/sg-REDACTED",
+      "status": "deleted",
+      "id": "sg-REDACTED"
+    },
+    {
+      "key": "role-exec",
+      "kind": "role",
+      "name": "ct-20261210-202216-f22c-exec",
+      "arn": "arn:aws:iam::ACCOUNT:role/ct-20261210-202216-f22c-exec",
+      "status": "deleted"
+    },
+    {
+      "key": "role-operator",
+      "kind": "role",
+      "name": "ct-20261210-202216-f22c-operator",
+      "arn": "arn:aws:iam::ACCOUNT:role/ct-20261210-202216-f22c-operator",
+      "status": "deleted"
+    },
+    {
+      "key": "repo",
+      "kind": "ecr-repo",
+      "name": "ct-20261210-202216-f22c",
+      "arn": "arn:aws:ecr:us-east-2:ACCOUNT:repository/ct-20261210-202216-f22c",
+      "status": "deleted"
+    },
+    {
+      "key": "fn-cpu",
+      "kind": "function",
+      "name": "ct-20261210-202216-f22c-cpu",
+      "arn": "arn:aws:lambda:us-east-2:ACCOUNT:function:ct-20261210-202216-f22c-cpu",
+      "status": "deleted"
+    },
+    {
+      "key": "role-watchdog",
+      "kind": "role",
+      "name": "ct-20261210-202216-f22c-watchdog",
+      "arn": "arn:aws:iam::ACCOUNT:role/ct-20261210-202216-f22c-watchdog",
+      "status": "deleted"
+    },
+    {
+      "key": "sched-deactivate",
+      "kind": "schedule",
+      "name": "ct-20261210-202216-f22c-wd-deactivate",
+      "arn": "arn:aws:scheduler:us-east-2:ACCOUNT:schedule/default/ct-20261210-202216-f22c-wd-deactivate",
+      "status": "deleted"
+    },
+    {
+      "key": "sched-delete",
+      "kind": "schedule",
+      "name": "ct-20261210-202216-f22c-wd-delete",
+      "arn": "arn:aws:scheduler:us-east-2:ACCOUNT:schedule/default/ct-20261210-202216-f22c-wd-delete",
+      "status": "deleted"
+    },
+    {
+      "key": "provider",
+      "kind": "capacity-provider",
+      "name": "ct-20261210-202216-f22c-gpu-cp",
+      "arn": "arn:aws:lambda:us-east-2:ACCOUNT:capacity-provider:ct-20261210-202216-f22c-gpu-cp",
+      "status": "deleted"
+    },
+    {
+      "key": "fn-gpu",
+      "kind": "function",
+      "name": "ct-20261210-202216-f22c-gpu",
+      "arn": "arn:aws:lambda:us-east-2:ACCOUNT:function:ct-20261210-202216-f22c-gpu",
+      "status": "deleted"
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-12-10T22:47:50+00:00",
+      "step": "run-start",
+      "mode": "EXECUTE"
+    },
+    {
+      "at": "2026-12-10T22:47:50+00:00",
+      "step": "recovery-command",
+      "command": "python pilot.py recover --run-id ct-20261210-202216-f22c --execute"
+    },
+    {
+      "at": "2026-12-10T22:47:51+00:00",
+      "step": "identity-verified",
+      "account": "ACCOUNT",
+      "profile": "default",
+      "region": "us-east-2"
+    },
+    {
+      "at": "2026-12-10T22:47:52+00:00",
+      "step": "caps-verified",
+      "gvt_quota_vcpus": "24",
+      "running_gvt": 0,
+      "gpu_window_minutes": 30,
+      "estimate_usd": 1.3584,
+      "instance_types": "g6.xlarge only",
+      "max_instances": 3,
+      "gpu_environments": 1
+    },
+    {
+      "at": "2026-12-10T22:51:53+00:00",
+      "step": "artifacts-pinned",
+      "cpu": "sha256:f9865f586c9b",
+      "gpu": "sha256:582b0f129545"
+    },
+    {
+      "at": "2026-12-10T22:52:08+00:00",
+      "step": "version-active",
+      "function": "ct-20261210-202216-f22c-cpu",
+      "version": "1"
+    },
+    {
+      "at": "2026-12-10T22:52:21+00:00",
+      "step": "watchdog-armed",
+      "armed_at": "2026-12-10T22:52:21+00:00",
+      "deactivate_at": "2026-12-10T23:11:09+00:00",
+      "delete_function_at": "2026-12-10T23:14:09+00:00"
+    },
+    {
+      "at": "2026-12-10T22:52:21+00:00",
+      "step": "gpu-clock-start",
+      "window_minutes": 30
+    },
+    {
+      "at": "2026-12-10T22:55:52+00:00",
+      "step": "version-active",
+      "function": "ct-20261210-202216-f22c-gpu",
+      "version": "1"
+    },
+    {
+      "at": "2026-12-10T22:55:53+00:00",
+      "step": "gpu-instance",
+      "count": 0,
+      "note": "no run-tagged instance visible; billing start = gpu-clock-start"
+    },
+    {
+      "at": "2026-12-10T22:56:08+00:00",
+      "step": "pilot-passed",
+      "pairs": 6,
+      "gpu_qualifier": "1",
+      "results": "results.jsonl"
+    },
+    {
+      "at": "2026-12-10T22:56:08+00:00",
+      "step": "teardown-start"
+    },
+    {
+      "at": "2026-12-10T22:56:08+00:00",
+      "step": "identity-verified",
+      "account": "ACCOUNT",
+      "profile": "default",
+      "region": "us-east-2"
+    },
+    {
+      "at": "2026-12-10T22:56:52+00:00",
+      "step": "verified-no-run-ec2",
+      "note": "no run-tagged instances, volumes or network interfaces remain"
+    },
+    {
+      "at": "2026-12-10T23:04:23+00:00",
+      "step": "teardown-done",
+      "clean": true
+    },
+    {
+      "at": "2026-12-10T23:04:23+00:00",
+      "step": "verdict",
+      "result": "PASS",
+      "pilot": true,
+      "cleanup_verified": true
+    }
+  ],
+  "estimate_usd": 1.3584,
+  "watchdog": {
+    "armed_at": "2026-12-10T22:52:21+00:00",
+    "deactivate_at": "2026-12-10T23:11:09+00:00",
+    "delete_function_at": "2026-12-10T23:14:09+00:00"
+  },
+  "gpu_clock_started_at": "2026-12-10T22:52:21+00:00",
+  "gpu_instances": [],
+  "teardown": {
+    "at": "2026-12-10T23:04:23+00:00",
+    "clean": true
+  }
+}

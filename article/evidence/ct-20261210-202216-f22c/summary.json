@@ -1,0 +1,109 @@
+{
+  "run_id": "ct-20261210-202216-f22c",
+  "mode": "EXECUTE",
+  "result": "PASS",
+  "parity_verified": true,
+  "cleanup_verified": true,
+  "timestamps": {
+    "run-start": "2026-12-10T22:47:50+00:00",
+    "recovery-command": "2026-12-10T22:47:50+00:00",
+    "identity-verified": "2026-12-10T22:47:51+00:00",
+    "caps-verified": "2026-12-10T22:47:52+00:00",
+    "artifacts-pinned": "2026-12-10T22:51:53+00:00",
+    "version-active:cpu": "2026-12-10T22:52:08+00:00",
+    "watchdog-armed": "2026-12-10T22:52:21+00:00",
+    "gpu-clock-start": "2026-12-10T22:52:21+00:00",
+    "version-active:gpu": "2026-12-10T22:55:52+00:00",
+    "gpu-instance": "2026-12-10T22:55:53+00:00",
+    "pilot-passed": "2026-12-10T22:56:08+00:00",
+    "teardown-start": "2026-12-10T22:56:08+00:00",
+    "verified-no-run-ec2": "2026-12-10T22:56:52+00:00",
+    "teardown-done": "2026-12-10T23:04:23+00:00",
+    "verdict": "2026-12-10T23:04:23+00:00"
+  },
+  "setup_seconds": {
+    "push": 241.0,
+    "cpu_ready": 15.0,
+    "gpu_ready": 211.0,
+    "teardown_to_verified": 44.0
+  },
+  "artifacts": {
+    "cpu": {
+      "image_id": "sha256:f9865f586c9b432642296b53234f169380728c78ad24a3a2e4e8f227f35ab127",
+      "digest": "sha256:f9865f586c9b432642296b53234f169380728c78ad24a3a2e4e8f227f35ab127",
+      "uri": "ACCOUNT.dkr.ecr.us-east-2.amazonaws.com/ct-20261210-202216-f22c@sha256:f9865f586c9b432642296b53234f169380728c78ad24a3a2e4e8f227f35ab127",
+      "base": "public.ecr.aws/lambda/python@sha256:e5fa8e8fd803f1095301bf265a4b9ccbf772573f3f3aed53d3e2bd6c0071d8ea"
+    },
+    "gpu": {
+      "image_id": "sha256:582b0f129545a9e67e41345e5722373f858121902d5f6f2b77e8f6ce702c97d3",
+      "digest": "sha256:582b0f129545a9e67e41345e5722373f858121902d5f6f2b77e8f6ce702c97d3",
+      "uri": "ACCOUNT.dkr.ecr.us-east-2.amazonaws.com/ct-20261210-202216-f22c@sha256:582b0f129545a9e67e41345e5722373f858121902d5f6f2b77e8f6ce702c97d3",
+      "base": "public.ecr.aws/lambda/deep-learning-containers/cupy@sha256:ad7ba3e209640e0b66cc9ab3bd790257fbe49727f456602bbd6f3efaa9541b4c"
+    }
+  },
+  "detector_sha256": "34b1d5c369c0e496f8fd3def49af5488c9af348b8f05a7c7b8345808554c744a",
+  "versions": {
+    "cpu": {
+      "planned": "1",
+      "published": "1"
+    },
+    "gpu": {
+      "planned": "1",
+      "published": "1",
+      "invoked_qualifier": "1"
+    }
+  },
+  "gpu_instances": [],
+  "invocations": {
+    "total": 12,
+    "retries": 0,
+    "throttles": 0,
+    "failed": 0
+  },
+  "timing": {
+    "cpu": {
+      "first": {
+        "client_ms": 4137.1,
+        "handler_ms": 310.058,
+        "billed_ms": 2921.0,
+        "init_duration_ms": 2591.36,
+        "first_in_environment": true,
+        "cold_start_verified": true
+      },
+      "repeats": 5,
+      "repeat_median_client_ms": 759.5,
+      "repeat_median_handler_ms": 0.502,
+      "repeat_median_billed_ms": 3.0,
+      "environments": [
+        "69987b548694"
+      ]
+    },
+    "gpu": {
+      "first": {
+        "client_ms": 2861.9,
+        "handler_ms": 2187.509,
+        "billed_ms": null,
+        "init_duration_ms": null,
+        "first_in_environment": true,
+        "cold_start_verified": false
+      },
+      "repeats": 5,
+      "repeat_median_client_ms": 714.9,
+      "repeat_median_handler_ms": 0.93,
+      "repeat_median_billed_ms": null,
+      "environments": [
+        "ce83d1061474"
+      ]
+    }
+  },
+  "estimated_charges_usd": {
+    "gpu_billable_minutes_upper_bound": 4.5,
+    "gpu_instances_seen_after_activation": 0,
+    "gpu_if_one_instance": 0.0677,
+    "gpu_upper_bound_all_instances": 0.2031,
+    "other_lines_upper_bound": 0.0096,
+    "note": "list-price estimate from local timestamps; the AWS bill is final and can lag"
+  },
+  "residual_resources": [],
+  "scope": "Correctness and preliminary timings only; this pilot does not establish a GPU speedup or crossover point."
+}

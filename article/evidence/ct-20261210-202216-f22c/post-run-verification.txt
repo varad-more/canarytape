@@ -1,0 +1,8 @@
+Independent post-run verification, 2026-12-10 ~23:10Z (read-only sweep, then one deletion)
+- pilot verdict: PASS, parity 6/6, cleanup_verified=True
+- CloudTrail: 1 RunInstances by scaler.lambda.amazonaws.com, g6.xlarge i-06451517bc0e51031, 22:53:44Z; TerminateInstances 22:57:39Z (shutting-down), repeated to 23:03:35Z; now terminated
+- pilot's EC2 check was blind: instance Operator.HiddenByDefault=true; describe-* without IncludeManagedResources returned nothing
+- residual found: log group /aws/lambda/capacity-provider/ct-20261210-202216-f22c-gpu-cp (AWS-created, not in manifest); 16 events saved to logs/, then deleted
+- re-sweep: no ct- functions, providers, ECR repos, roles, log groups, schedules, SGs; no available volumes, EIPs, NAT; no managed ENIs/volumes; no g* instances other than the terminated one
+- estimated charge (list): g6.xlarge 235 s = $0.0525; LMI fee $0.0051; other <= $0.0096; total ~ $0.07 (bill is final)
+- final: PASS (parity verified; cleanup verified independently after removing the one residual)

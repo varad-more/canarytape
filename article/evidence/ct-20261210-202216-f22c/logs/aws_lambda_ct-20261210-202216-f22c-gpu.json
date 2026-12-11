@@ -1,0 +1,93 @@
+[
+ {
+  "logStreamName": "2026/12/10/ct-20261210-202216-f22c-gpu[1]d89a7a94db364a00814a467f1c889f66",
+  "timestamp": 1796943299969,
+  "message": "{\"time\":\"2026-12-10T22:54:59.969Z\",\"type\":\"platform.initReport\",\"record\":{\"initializationType\":\"lambda-managed-instances\",\"phase\":\"init\",\"status\":\"success\",\"metrics\":{\"durationMs\":777.836}}}",
+  "ingestionTime": 1796943309064,
+  "eventId": "40073174668815450000025482506046703705831072295269040128"
+ },
+ {
+  "logStreamName": "2026/12/10/ct-20261210-202216-f22c-gpu[1]d89a7a94db364a00814a467f1c889f66",
+  "timestamp": 1796943358316,
+  "message": "{\"time\":\"2026-12-10T22:55:58.316Z\",\"type\":\"platform.start\",\"record\":{\"requestId\":\"fd537c3f-beb1-4b24-a1b5-36132dc4c41e\",\"functionArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:function:ct-20261210-202216-f22c-gpu:1\",\"version\":\"1\"}}",
+  "ingestionTime": 1796943367334,
+  "eventId": "40073175969997030098691751015675583432782861478080413696"
+ },
+ {
+  "logStreamName": "2026/12/10/ct-20261210-202216-f22c-gpu[1]d89a7a94db364a00814a467f1c889f66",
+  "timestamp": 1796943360508,
+  "message": "{\"time\":\"2026-12-10T22:56:00.508Z\",\"type\":\"platform.report\",\"record\":{\"requestId\":\"fd537c3f-beb1-4b24-a1b5-36132dc4c41e\",\"metrics\":{\"durationMs\":2192.283},\"spans\":[{\"name\":\"responseLatency\",\"start\":\"2026-12-10T22:55:58.319Z\",\"durationMs\":2189.283},{\"name\":\"responseDuration\",\"start\":\"2026-12-10T22:56:00.508Z\",\"durationMs\":0.177}],\"status\":\"success\"}}",
+  "ingestionTime": 1796943367334,
+  "eventId": "40073176018880263573870876941921877886428069899189485569"
+ },
+ {
+  "logStreamName": "2026/12/10/ct-20261210-202216-f22c-gpu[1]d89a7a94db364a00814a467f1c889f66",
+  "timestamp": 1796943361220,
+  "message": "{\"time\":\"2026-12-10T22:56:01.220Z\",\"type\":\"platform.start\",\"record\":{\"requestId\":\"0270c111-b970-419f-be45-f11967ba9067\",\"functionArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:function:ct-20261210-202216-f22c-gpu:1\",\"version\":\"1\"}}",
+  "ingestionTime": 1796943367334,
+  "eventId": "40073176034758394155224680618695309296553703291447541762"
+ },
+ {
+  "logStreamName": "2026/12/10/ct-20261210-202216-f22c-gpu[1]d89a7a94db364a00814a467f1c889f66",
+  "timestamp": 1796943361223,
+  "message": "{\"time\":\"2026-12-10T22:56:01.223Z\",\"type\":\"platform.report\",\"record\":{\"requestId\":\"0270c111-b970-419f-be45-f11967ba9067\",\"metrics\":{\"durationMs\":3.798},\"spans\":[{\"name\":\"responseLatency\",\"start\":\"2026-12-10T22:56:01.221Z\",\"durationMs\":2.715},{\"name\":\"responseDuration\",\"start\":\"2026-12-10T22:56:01.223Z\",\"durationMs\":0.107}],\"status\":\"success\"}}",
+  "ingestionTime": 1796943367334,
+  "eventId": "40073176034825296390820272488119916451371648375965483011"
+ },
+ {
+  "logStreamName": "2026/12/10/ct-20261210-202216-f22c-gpu[1]d89a7a94db364a00814a467f1c889f66",
+  "timestamp": 1796943363296,
+  "message": "{\"time\":\"2026-12-10T22:56:03.296Z\",\"type\":\"platform.start\",\"record\":{\"requestId\":\"a04459b7-aa2a-4b14-a5c6-177ad45419de\",\"functionArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:function:ct-20261210-202216-f22c-gpu:1\",\"version\":\"1\"}}",
+  "ingestionTime": 1796943367334,
+  "eventId": "40073176081054741187374254260523460430571701777862885380"
+ },
+ {
+  "logStreamName": "2026/12/10/ct-20261210-202216-f22c-gpu[1]d89a7a94db364a00814a467f1c889f66",
+  "timestamp": 1796943363301,
+  "message": "{\"time\":\"2026-12-10T22:56:03.301Z\",\"type\":\"platform.report\",\"record\":{\"requestId\":\"a04459b7-aa2a-4b14-a5c6-177ad45419de\",\"metrics\":{\"durationMs\":4.721},\"spans\":[{\"name\":\"responseLatency\",\"start\":\"2026-12-10T22:56:03.298Z\",\"durationMs\":2.504},{\"name\":\"responseDuration\",\"start\":\"2026-12-10T22:56:03.300Z\",\"durationMs\":0.108}],\"status\":\"success\"}}",
+  "ingestionTime": 1796943367334,
+  "eventId": "40073176081166244913366907376231139021934943585392787461"
+ },
+ {
+  "logStreamName": "2026/12/10/ct-20261210-202216-f22c-gpu[1]d89a7a94db364a00814a467f1c889f66",
+  "timestamp": 1796943364054,
+  "message": "{\"time\":\"2026-12-10T22:56:04.054Z\",\"type\":\"platform.start\",\"record\":{\"requestId\":\"d8c97530-9f06-4046-891b-d71227754910\",\"functionArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:function:ct-20261210-202216-f22c-gpu:1\",\"version\":\"1\"}}",
+  "ingestionTime": 1796943367334,
+  "eventId": "40073176097958706047860466601807534881239159799396040710"
+ },
+ {
+  "logStreamName": "2026/12/10/ct-20261210-202216-f22c-gpu[1]d89a7a94db364a00814a467f1c889f66",
+  "timestamp": 1796943364058,
+  "message": "{\"time\":\"2026-12-10T22:56:04.058Z\",\"type\":\"platform.report\",\"record\":{\"requestId\":\"d8c97530-9f06-4046-891b-d71227754910\",\"metrics\":{\"durationMs\":4.52},\"spans\":[{\"name\":\"responseLatency\",\"start\":\"2026-12-10T22:56:04.056Z\",\"durationMs\":2.245},{\"name\":\"responseDuration\",\"start\":\"2026-12-10T22:56:04.058Z\",\"durationMs\":0.079}],\"status\":\"success\"}}",
+  "ingestionTime": 1796943367334,
+  "eventId": "40073176098047909028654589094373677754329753245419962375"
+ },
+ {
+  "logStreamName": "2026/12/10/ct-20261210-202216-f22c-gpu[1]d89a7a94db364a00814a467f1c889f66",
+  "timestamp": 1796943366324,
+  "message": "{\"time\":\"2026-12-10T22:56:06.324Z\",\"type\":\"platform.start\",\"record\":{\"requestId\":\"23ff0e90-615d-4fff-83f7-3227ef41f2d6\",\"functionArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:function:ct-20261210-202216-f22c-gpu:1\",\"version\":\"1\"}}",
+  "ingestionTime": 1796943367334,
+  "eventId": "40073176148581397648524981133093615360150940417971585032"
+ },
+ {
+  "logStreamName": "2026/12/10/ct-20261210-202216-f22c-gpu[1]d89a7a94db364a00814a467f1c889f66",
+  "timestamp": 1796943366329,
+  "message": "{\"time\":\"2026-12-10T22:56:06.329Z\",\"type\":\"platform.report\",\"record\":{\"requestId\":\"23ff0e90-615d-4fff-83f7-3227ef41f2d6\",\"metrics\":{\"durationMs\":4.706},\"spans\":[{\"name\":\"responseLatency\",\"start\":\"2026-12-10T22:56:06.326Z\",\"durationMs\":2.338},{\"name\":\"responseDuration\",\"start\":\"2026-12-10T22:56:06.329Z\",\"durationMs\":0.112}],\"status\":\"success\"}}",
+  "ingestionTime": 1796943367334,
+  "eventId": "40073176148692901374517634248801293951514182225501487113"
+ },
+ {
+  "logStreamName": "2026/12/10/ct-20261210-202216-f22c-gpu[1]d89a7a94db364a00814a467f1c889f66",
+  "timestamp": 1796943367047,
+  "message": "{\"time\":\"2026-12-10T22:56:07.047Z\",\"type\":\"platform.start\",\"record\":{\"requestId\":\"cc824944-d171-4ceb-9618-aafbfd3a5d98\",\"functionArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:function:ct-20261210-202216-f22c-gpu:1\",\"version\":\"1\"}}",
+  "ingestionTime": 1796943367334,
+  "eventId": "40073176164704836427062621664423939671275705786795425802"
+ },
+ {
+  "logStreamName": "2026/12/10/ct-20261210-202216-f22c-gpu[1]d89a7a94db364a00814a467f1c889f66",
+  "timestamp": 1796943367052,
+  "message": "{\"time\":\"2026-12-10T22:56:07.052Z\",\"type\":\"platform.report\",\"record\":{\"requestId\":\"cc824944-d171-4ceb-9618-aafbfd3a5d98\",\"metrics\":{\"durationMs\":5.178},\"spans\":[{\"name\":\"responseLatency\",\"start\":\"2026-12-10T22:56:07.050Z\",\"durationMs\":2.207},{\"name\":\"responseDuration\",\"start\":\"2026-12-10T22:56:07.052Z\",\"durationMs\":0.093}],\"status\":\"success\"}}",
+  "ingestionTime": 1796943367334,
+  "eventId": "40073176164816340153055274780131618262638947594325327883"
+ }
+]

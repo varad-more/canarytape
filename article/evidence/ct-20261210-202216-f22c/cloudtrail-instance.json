@@ -1,0 +1,105 @@
+{
+ "source": "aws cloudtrail lookup-events (event history, us-east-2), EventName RunInstances and TerminateInstances, 2026-12-10T22:40Z to 23:30Z; fetched 2026-12-11T05:53Z; reduced to these fields",
+ "events": [
+  {
+   "event_time": "2026-12-10T22:52:23Z",
+   "event": "RunInstances",
+   "invoked_by": "scaler.lambda.amazonaws.com",
+   "instance_id": null,
+   "instance_type": "g6.xlarge",
+   "previous_state": null,
+   "state": null,
+   "error": "Client.DryRunOperation"
+  },
+  {
+   "event_time": "2026-12-10T22:53:44Z",
+   "event": "RunInstances",
+   "invoked_by": "scaler.lambda.amazonaws.com",
+   "instance_id": "i-06451517bc0e51031",
+   "instance_type": "g6.xlarge",
+   "previous_state": null,
+   "state": "pending",
+   "error": null
+  },
+  {
+   "event_time": "2026-12-10T22:57:39Z",
+   "event": "TerminateInstances",
+   "invoked_by": "scaler.lambda.amazonaws.com",
+   "instance_id": "i-06451517bc0e51031",
+   "instance_type": null,
+   "previous_state": "running",
+   "state": "shutting-down",
+   "error": null
+  },
+  {
+   "event_time": "2026-12-10T22:57:56Z",
+   "event": "TerminateInstances",
+   "invoked_by": "scaler.lambda.amazonaws.com",
+   "instance_id": "i-06451517bc0e51031",
+   "instance_type": null,
+   "previous_state": "shutting-down",
+   "state": "shutting-down",
+   "error": null
+  },
+  {
+   "event_time": "2026-12-10T22:58:57Z",
+   "event": "TerminateInstances",
+   "invoked_by": "scaler.lambda.amazonaws.com",
+   "instance_id": "i-06451517bc0e51031",
+   "instance_type": null,
+   "previous_state": "shutting-down",
+   "state": "shutting-down",
+   "error": null
+  },
+  {
+   "event_time": "2026-12-10T22:59:54Z",
+   "event": "TerminateInstances",
+   "invoked_by": "scaler.lambda.amazonaws.com",
+   "instance_id": "i-06451517bc0e51031",
+   "instance_type": null,
+   "previous_state": "shutting-down",
+   "state": "shutting-down",
+   "error": null
+  },
+  {
+   "event_time": "2026-12-10T23:00:33Z",
+   "event": "TerminateInstances",
+   "invoked_by": "scaler.lambda.amazonaws.com",
+   "instance_id": "i-06451517bc0e51031",
+   "instance_type": null,
+   "previous_state": "shutting-down",
+   "state": "shutting-down",
+   "error": null
+  },
+  {
+   "event_time": "2026-12-10T23:01:39Z",
+   "event": "TerminateInstances",
+   "invoked_by": "scaler.lambda.amazonaws.com",
+   "instance_id": "i-06451517bc0e51031",
+   "instance_type": null,
+   "previous_state": "shutting-down",
+   "state": "shutting-down",
+   "error": null
+  },
+  {
+   "event_time": "2026-12-10T23:02:32Z",
+   "event": "TerminateInstances",
+   "invoked_by": "scaler.lambda.amazonaws.com",
+   "instance_id": "i-06451517bc0e51031",
+   "instance_type": null,
+   "previous_state": "shutting-down",
+   "state": "shutting-down",
+   "error": null
+  },
+  {
+   "event_time": "2026-12-10T23:03:35Z",
+   "event": "TerminateInstances",
+   "invoked_by": "scaler.lambda.amazonaws.com",
+   "instance_id": "i-06451517bc0e51031",
+   "instance_type": null,
+   "previous_state": "shutting-down",
+   "state": "shutting-down",
+   "error": null
+  }
+ ]
+}
