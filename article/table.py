@@ -1,8 +1,10 @@
-"""Recompute every number in draft.md from the shared run evidence, then check the draft agrees.
+"""Recompute every number in draft.md and docs/index.html from the shared run evidence, then check both agree.
 
-  python3 article/table.py        # stdlib only, no AWS access; exit 1 if draft.md is stale
+  python3 article/table.py        # stdlib only, no AWS access; exit 1 if either is stale
 """
+import base64
 import hashlib
+import html
 import json
 import re
 import statistics
@@ -96,5 +98,20 @@ print("\n".join(rows))
 print("quoted in the text:", ", ".join(quoted))
 draft = (HERE / "draft.md").read_text()
 stale = [text for text in rows + quoted if text not in draft]
-print("draft.md agrees" if same_bytes and not stale else f"draft.md is stale or the bytes differ: {stale}")
-sys.exit(bool(stale) or not same_bytes)
+print("draft.md agrees" if not stale else f"draft.md is stale: {stale}")
+
+# The page: same table cells, quoted numbers and individual warm samples, as visible text.
+page_html = (HERE.parent / "docs" / "index.html").read_text()
+page = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", page_html)))
+page = re.sub(r" ([,)])", r"\1", page)  # "5, measured" stays one string when the label is wrapped in a tag
+cells = [cell.strip() for row in rows for cell in row.strip("| ").split(" | ")]
+samples = [f"{b.upper()} {c['handler_ms']:.3f} ms" for b in warm for c in warm[b]]
+page_stale = [text for text in cells + quoted + samples if text not in page]
+print("docs/index.html agrees" if not page_stale else f"docs/index.html is stale: {page_stale}")
+
+# The listening clips: the draft's copies and the page's embedded audio are the fixture bytes.
+fixtures = [(HERE.parent / "fixtures" / name).read_bytes() for name in ("clean.wav", "glitch.wav")]
+embedded = [base64.b64decode(data) for data in re.findall(r'src="data:audio/wav;base64,([^"]+)"', page_html)]
+clips_ok = [(HERE / n).read_bytes() for n in ("clip-a.wav", "clip-b.wav")] == fixtures == embedded
+print(f"clip A = clean.wav, clip B = glitch.wav in draft and page: {clips_ok}")
+sys.exit(bool(stale or page_stale) or not (same_bytes and clips_ok))

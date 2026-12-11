@@ -114,3 +114,12 @@ Source kit: ~/Documents/Codex/2026-12-07/re/work/audio-kit (copied here unchange
 - [x] Not in git: runs/ (account ID, raw AWS responses), .venv/, __pycache__/
 - [x] Account digits and VPC/subnet/IGW/SG IDs redacted in PREFLIGHT.md and tasks/ before the first commit, so no commit contains them
 - [x] Check: history scanned for the account ID and 17-hex network IDs; fresh clone runs article/table.py
+
+## Submission polish + improvements (2026-12-11, owner: "do 1,2 4-6, skip github actions"; then README, description, single-page HTML)
+- [ ] 1/5/6 Batch-study runner, offline at $0: one GPU window for all sizes, capacity off right after, all 256 clips checked on both backends (in progress, separate worker; files: pilot.py, fake_aws.py, pilot_check.py, mutants.py, handlers)
+- [ ] 1 Paid batch-study run: needs the owner's separate authorization (account, region, estimate, window)
+- [x] 2 Bill: CloudTrail (free) shows one g6.xlarge ever launched (i-06451517bc0e51031, 2026-12-10). Running-only <= 235 s (0.0653 h); until terminated 591-639 s (0.164-0.178 h). One Cost Explorer request ($0.01) distinguishes them; script ready, not run, needs the owner's OK
+- [x] 4 Clips under neutral names: article/clip-a.wav, clip-b.wav (copies of fixtures/clean.wav, glitch.wav); table.py checks the bytes
+- [x] README rewritten (results at a glance, quick start, AWS workflow, testing, layout, limitations); GitHub description and topics set
+- [x] docs/index.html: single self-contained page (audio embedded, inline SVG, no scripts); table.py checks every table cell, quoted number and warm sample on it; rendered light/dark/desktop/390 px
+- [ ] Commit and push after the runner lands

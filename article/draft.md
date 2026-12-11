@@ -2,9 +2,9 @@
 
 *Draft for review. Serverless 4x4 submission by Varad More. Not published anywhere.*
 
-**Clip A** <audio controls preload="none" src="../fixtures/clean.wav"></audio> ([file](../fixtures/clean.wav))
+**Clip A** <audio controls preload="none" src="clip-a.wav"></audio> ([file](clip-a.wav))
 
-**Clip B** <audio controls preload="none" src="../fixtures/glitch.wav"></audio> ([file](../fixtures/glitch.wav))
+**Clip B** <audio controls preload="none" src="clip-b.wav"></audio> ([file](clip-b.wav))
 
 One of these one-second clips has a glitch in it. Can you hear which one, and when it happens?
 
@@ -129,6 +129,5 @@ To run your own, start with the [README](../README.md). `python pilot_check.py` 
 1. **The batch study is missing.** Rows 32 and 256 are unverified and the price/performance conclusion is pending. The runner is not built, and a run needs its own authorization.
 2. **The GPU dollars are a range** until someone reads the bill. The billing console is free. The Cost Explorer API costs $0.01 per request, so I did not call it.
 3. **Links are relative to this folder.** The code is in the private GitHub repo varad-more/canarytape (created 2026-12-11). `runs/` is not in it (it holds the account ID), and the account and network IDs in `PREFLIGHT.md` and `tasks/` were redacted before the first commit. Links can point at a commit once the repo is public. `article/evidence/` is the redacted copy, made with `python3 article/share.py ct-20261210-202216-f22c`. It keeps the ID of the terminated instance.
-4. **Audio players are HTML `<audio>` tags.** Whether they play depends on where this is published. GitHub removes them and leaves only the file links. I could not find the Serverless 4x4 submission format, so the embed may need changing.
-5. **The file names give the answer away** (`clean.wav`, `glitch.wav`). Copy them to neutral names if the question should stay a surprise.
-6. **AWS statements were re-read on 2026-12-11.** GPU functions on Managed Instances are new and the pages may change.
+4. **Audio players are HTML `<audio>` tags.** Whether they play depends on where this is published. GitHub removes them and leaves only the file links. `docs/index.html` is a single self-contained page with the clips embedded, for hosts that take HTML. I could not find the Serverless 4x4 submission format, so the embed may need changing.
+5. **AWS statements were re-read on 2026-12-11.** GPU functions on Managed Instances are new and the pages may change.
