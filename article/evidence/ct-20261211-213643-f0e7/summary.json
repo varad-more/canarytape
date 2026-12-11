@@ -1,0 +1,713 @@
+{
+  "run_id": "ct-20261211-213643-f0e7",
+  "mode": "EXECUTE",
+  "result": "PASS",
+  "parity_verified": true,
+  "cleanup_verified": true,
+  "timestamps": {
+    "run-start": "2026-12-11T21:37:42+00:00",
+    "recovery-command": "2026-12-11T21:37:42+00:00",
+    "identity-verified": "2026-12-11T21:37:42+00:00",
+    "caps-verified": "2026-12-11T21:37:43+00:00",
+    "batches-uploaded": "2026-12-11T21:37:50+00:00",
+    "artifacts-pinned": "2026-12-11T21:40:38+00:00",
+    "version-active:cpu": "2026-12-11T21:40:52+00:00",
+    "watchdog-armed": "2026-12-11T21:41:05+00:00",
+    "gpu-clock-start": "2026-12-11T21:41:05+00:00",
+    "version-active:gpu": "2026-12-11T21:44:12+00:00",
+    "gpu-instance": "2026-12-11T21:44:13+00:00",
+    "pilot-passed": "2026-12-11T21:44:23+00:00",
+    "study-size-done": "2026-12-11T21:44:37+00:00",
+    "study-passed": "2026-12-11T21:44:55+00:00",
+    "teardown-start": "2026-12-11T21:44:55+00:00",
+    "verified-no-run-ec2": "2026-12-11T21:55:15+00:00",
+    "teardown-done": "2026-12-11T21:55:25+00:00",
+    "verdict": "2026-12-11T21:55:25+00:00"
+  },
+  "setup_seconds": {
+    "push": 175.0,
+    "cpu_ready": 14.0,
+    "gpu_ready": 187.0,
+    "teardown_to_verified": 620.0
+  },
+  "artifacts": {
+    "cpu": {
+      "image_id": "sha256:4259500d254f0dfa35dda51849b49ab7004fbe1cf8cdee8208c566942fa51e4d",
+      "digest": "sha256:4259500d254f0dfa35dda51849b49ab7004fbe1cf8cdee8208c566942fa51e4d",
+      "uri": "ACCOUNT.dkr.ecr.us-east-2.amazonaws.com/ct-20261211-213643-f0e7@sha256:4259500d254f0dfa35dda51849b49ab7004fbe1cf8cdee8208c566942fa51e4d",
+      "base": "public.ecr.aws/lambda/python@sha256:e5fa8e8fd803f1095301bf265a4b9ccbf772573f3f3aed53d3e2bd6c0071d8ea",
+      "python": "3.12.16",
+      "numpy": "2.2.6",
+      "cupy": null,
+      "boto3": "1.43.127"
+    },
+    "gpu": {
+      "image_id": "sha256:b74a92ca06ae2fa21c5575817a7379292e0c723ae09a74e0e98d1f674b28de6c",
+      "digest": "sha256:b74a92ca06ae2fa21c5575817a7379292e0c723ae09a74e0e98d1f674b28de6c",
+      "uri": "ACCOUNT.dkr.ecr.us-east-2.amazonaws.com/ct-20261211-213643-f0e7@sha256:b74a92ca06ae2fa21c5575817a7379292e0c723ae09a74e0e98d1f674b28de6c",
+      "base": "public.ecr.aws/lambda/deep-learning-containers/cupy@sha256:ad7ba3e209640e0b66cc9ab3bd790257fbe49727f456602bbd6f3efaa9541b4c",
+      "python": "3.13.18",
+      "numpy": "2.4.2",
+      "cupy": "14.0.1",
+      "boto3": "1.40.4"
+    }
+  },
+  "detector_sha256": "34b1d5c369c0e496f8fd3def49af5488c9af348b8f05a7c7b8345808554c744a",
+  "versions": {
+    "cpu": {
+      "planned": "1",
+      "published": "1"
+    },
+    "gpu": {
+      "planned": "1",
+      "published": "1",
+      "invoked_qualifier": "1"
+    }
+  },
+  "gpu_instances": [
+    {
+      "id": "i-0ac429ffb3887f739",
+      "type": "g6.xlarge",
+      "launch_time": "2026-12-11T21:42:29+00:00"
+    }
+  ],
+  "invocations": {
+    "total": 48,
+    "retries": 0,
+    "throttles": 0,
+    "failed": 0,
+    "invalid_input": 0
+  },
+  "timing": {
+    "cpu": {
+      "first": {
+        "client_ms": 1518.1,
+        "handler_ms": 21.062,
+        "billed_ms": 667.0,
+        "init_duration_ms": 615.25,
+        "first_in_environment": true,
+        "cold_start_verified": true
+      },
+      "repeats": 5,
+      "repeat_median_client_ms": 575.7,
+      "repeat_median_handler_ms": 0.487,
+      "repeat_median_billed_ms": 3.0,
+      "environments": [
+        "501f4b6bee6c"
+      ]
+    },
+    "gpu": {
+      "first": {
+        "client_ms": 2756.1,
+        "handler_ms": 2179.79,
+        "billed_ms": null,
+        "init_duration_ms": null,
+        "first_in_environment": true,
+        "cold_start_verified": false
+      },
+      "repeats": 5,
+      "repeat_median_client_ms": 567.4,
+      "repeat_median_handler_ms": 1.021,
+      "repeat_median_billed_ms": null,
+      "environments": [
+        "d7326225a0da"
+      ]
+    }
+  },
+  "estimated_charges_usd": {
+    "gpu_billable_minutes_upper_bound": 14.2,
+    "gpu_instances_seen_after_activation": 1,
+    "gpu_if_one_instance": 0.2123,
+    "gpu_upper_bound_all_instances": 0.637,
+    "other_lines_upper_bound": 0.0177,
+    "note": "list-price estimate from local timestamps; the AWS bill is final and can lag"
+  },
+  "residual_resources": [],
+  "scope": "Pilot plus batch study; see study.conclusions for what the measurements support.",
+  "study": {
+    "bucket": "ct-20261211-213643-f0e7-batches",
+    "region": "us-east-2",
+    "planned_warm_pairs": 5,
+    "inputs": {
+      "corpus": {
+        "path": "fixtures/batch_event.json",
+        "sha256": "8c82389d28e1f240ad869793a72ea93bb2efc640c4fd63f74a6a8a2d0119a9c2"
+      },
+      "ground_truth": {
+        "path": "fixtures/batch_manifest.json",
+        "sha256": "99ee2750fd605da9a8262b80ee1fac7149a7a2fa6a71b116850c296c29026a92"
+      }
+    },
+    "settings": {
+      "cpu": {
+        "MemorySize": 2048,
+        "Timeout": 60,
+        "Architectures": [
+          "x86_64"
+        ]
+      },
+      "gpu": {
+        "MemorySize": 4096,
+        "Timeout": 300,
+        "Architectures": [
+          "x86_64"
+        ],
+        "AcceleratorConfig": {
+          "AcceleratorMemorySize": 3
+        }
+      },
+      "gpu_environment": {
+        "ExecutionEnvironmentMemoryGiBPerVCpu": 4,
+        "PerExecutionEnvironmentMaxConcurrency": 1
+      },
+      "provider": {
+        "InstanceRequirements": {
+          "Architectures": [
+            "x86_64"
+          ],
+          "AllowedInstanceTypes": [
+            "g6.xlarge"
+          ]
+        },
+        "CapacityProviderScalingConfig": {
+          "ScalingMode": "Auto",
+          "MaxVCpuCount": 12
+        }
+      }
+    },
+    "disclosure": "CPU: standard Lambda, 2,048 MB (Lambda allots CPU in proportion to memory). GPU: Lambda Managed Instances, 4,096 MB at 4 GiB per vCPU, 3 GB accelerator memory, one execution environment with concurrency 1 on a g6.xlarge (4 vCPUs, 16 GiB, one NVIDIA L4). Same region, client, event files and S3 objects for both; calls are sequential.",
+    "timing_boundaries": {
+      "client_ms": "AWS CLI invoke round trip on the operator's machine (end to end, incl. S3 read)",
+      "handler_ms": "s3_read_ms + detector_ms inside the handler (GPU: after device synchronize)",
+      "reported_ms": "Lambda-reported duration from the saved logs",
+      "billed_ms": "CPU only"
+    },
+    "sizes": [
+      {
+        "size": 1,
+        "object_key": "ct-20261211-213643-f0e7/batch-001.json",
+        "object_sha256": "a02e417a83da8329b7c4ff85e5d7e7774c1cdd61db3190f924d339cd50097e23",
+        "object_bytes": 21447,
+        "event_sha256": "06abb01d90d913e3ced791f94654f86d7214bdfcb4b53db5e5da16c4098ac54a",
+        "measured_pairs": 5,
+        "warm_pairs": 5,
+        "enough_warm_pairs": true,
+        "not_warm": [],
+        "cpu": {
+          "warm_samples": 5,
+          "timing_ms": {
+            "client_ms": {
+              "samples": [
+                1181.9,
+                776.0,
+                775.7,
+                1067.5,
+                763.9
+              ],
+              "median": 776.0,
+              "min": 763.9,
+              "max": 1181.9
+            },
+            "handler_ms": {
+              "samples": [
+                23.764,
+                28.059,
+                28.191,
+                30.834,
+                26.12
+              ],
+              "median": 28.059,
+              "min": 23.764,
+              "max": 30.834
+            },
+            "s3_read_ms": {
+              "samples": [
+                23.264,
+                27.596,
+                27.724,
+                30.371,
+                25.636
+              ],
+              "median": 27.596,
+              "min": 23.264,
+              "max": 30.371
+            },
+            "detector_ms": {
+              "samples": [
+                0.5,
+                0.463,
+                0.468,
+                0.463,
+                0.484
+              ],
+              "median": 0.468,
+              "min": 0.463,
+              "max": 0.5
+            },
+            "reported_ms": {
+              "samples": [
+                25.56,
+                29.91,
+                30.07,
+                32.55,
+                28.38
+              ],
+              "median": 29.91,
+              "min": 25.56,
+              "max": 32.55
+            },
+            "billed_ms": {
+              "samples": [
+                26.0,
+                30.0,
+                31.0,
+                33.0,
+                29.0
+              ],
+              "median": 30.0,
+              "min": 26.0,
+              "max": 33.0
+            }
+          },
+          "clips_per_second": {
+            "end_to_end": 1.3,
+            "handler": 35.6
+          },
+          "modeled_usd_per_1000_clips": 0.0012
+        },
+        "gpu": {
+          "warm_samples": 5,
+          "timing_ms": {
+            "client_ms": {
+              "samples": [
+                783.2,
+                781.7,
+                1297.3,
+                2071.6,
+                641.0
+              ],
+              "median": 783.2,
+              "min": 641.0,
+              "max": 2071.6
+            },
+            "handler_ms": {
+              "samples": [
+                25.419,
+                23.307,
+                25.341,
+                31.767,
+                28.698
+              ],
+              "median": 25.419,
+              "min": 23.307,
+              "max": 31.767
+            },
+            "s3_read_ms": {
+              "samples": [
+                24.456,
+                22.503,
+                24.4,
+                30.819,
+                27.73
+              ],
+              "median": 24.456,
+              "min": 22.503,
+              "max": 30.819
+            },
+            "detector_ms": {
+              "samples": [
+                0.963,
+                0.804,
+                0.941,
+                0.948,
+                0.968
+              ],
+              "median": 0.948,
+              "min": 0.804,
+              "max": 0.968
+            },
+            "reported_ms": {
+              "samples": [
+                28.404,
+                25.947,
+                28.524,
+                34.382,
+                31.764
+              ],
+              "median": 28.524,
+              "min": 25.947,
+              "max": 34.382
+            },
+            "billed_ms": null
+          },
+          "clips_per_second": {
+            "end_to_end": 1.3,
+            "handler": 39.3
+          },
+          "modeled_usd_per_1000_clips": 0.007198
+        }
+      },
+      {
+        "size": 32,
+        "object_key": "ct-20261211-213643-f0e7/batch-032.json",
+        "object_sha256": "900981c7519ab658ecef4be7da3b6c4c6cfb928b0d597234b6dfeede153830bb",
+        "object_bytes": 685932,
+        "event_sha256": "e3bcf4b01ef80d66f3111e571533127e30bae451fcf79b36779c8540b5624f5a",
+        "measured_pairs": 5,
+        "warm_pairs": 5,
+        "enough_warm_pairs": true,
+        "not_warm": [],
+        "cpu": {
+          "warm_samples": 5,
+          "timing_ms": {
+            "client_ms": {
+              "samples": [
+                630.2,
+                603.2,
+                603.4,
+                589.1,
+                582.2
+              ],
+              "median": 603.2,
+              "min": 582.2,
+              "max": 630.2
+            },
+            "handler_ms": {
+              "samples": [
+                45.037,
+                39.738,
+                44.303,
+                32.178,
+                41.777
+              ],
+              "median": 41.777,
+              "min": 32.178,
+              "max": 45.037
+            },
+            "s3_read_ms": {
+              "samples": [
+                34.335,
+                30.444,
+                34.952,
+                22.787,
+                32.457
+              ],
+              "median": 32.457,
+              "min": 22.787,
+              "max": 34.952
+            },
+            "detector_ms": {
+              "samples": [
+                10.703,
+                9.294,
+                9.351,
+                9.391,
+                9.32
+              ],
+              "median": 9.351,
+              "min": 9.294,
+              "max": 10.703
+            },
+            "reported_ms": {
+              "samples": [
+                46.98,
+                41.69,
+                46.16,
+                34.11,
+                43.77
+              ],
+              "median": 43.77,
+              "min": 34.11,
+              "max": 46.98
+            },
+            "billed_ms": {
+              "samples": [
+                47.0,
+                42.0,
+                47.0,
+                35.0,
+                44.0
+              ],
+              "median": 44.0,
+              "min": 35.0,
+              "max": 47.0
+            }
+          },
+          "clips_per_second": {
+            "end_to_end": 53.1,
+            "handler": 766.0
+          },
+          "modeled_usd_per_1000_clips": 5.2e-05
+        },
+        "gpu": {
+          "warm_samples": 5,
+          "timing_ms": {
+            "client_ms": {
+              "samples": [
+                588.1,
+                580.5,
+                592.4,
+                563.9,
+                587.9
+              ],
+              "median": 587.9,
+              "min": 563.9,
+              "max": 592.4
+            },
+            "handler_ms": {
+              "samples": [
+                38.277,
+                29.661,
+                33.992,
+                31.024,
+                23.734
+              ],
+              "median": 31.024,
+              "min": 23.734,
+              "max": 38.277
+            },
+            "s3_read_ms": {
+              "samples": [
+                35.85,
+                27.479,
+                31.704,
+                28.885,
+                21.523
+              ],
+              "median": 28.885,
+              "min": 21.523,
+              "max": 35.85
+            },
+            "detector_ms": {
+              "samples": [
+                2.427,
+                2.182,
+                2.288,
+                2.14,
+                2.211
+              ],
+              "median": 2.211,
+              "min": 2.14,
+              "max": 2.427
+            },
+            "reported_ms": {
+              "samples": [
+                42.321,
+                33.381,
+                37.032,
+                33.185,
+                27.574
+              ],
+              "median": 33.381,
+              "min": 27.574,
+              "max": 42.321
+            },
+            "billed_ms": null
+          },
+          "clips_per_second": {
+            "end_to_end": 54.4,
+            "handler": 1031.5
+          },
+          "modeled_usd_per_1000_clips": 0.000262
+        }
+      },
+      {
+        "size": 256,
+        "object_key": "ct-20261211-213643-f0e7/batch-256.json",
+        "object_sha256": "8c82389d28e1f240ad869793a72ea93bb2efc640c4fd63f74a6a8a2d0119a9c2",
+        "object_bytes": 5487372,
+        "event_sha256": "986d5137eac7fab44089ac51c39d29c99372ee860902ccd3e858efa7de99d94d",
+        "measured_pairs": 5,
+        "warm_pairs": 5,
+        "enough_warm_pairs": true,
+        "not_warm": [],
+        "cpu": {
+          "warm_samples": 5,
+          "timing_ms": {
+            "client_ms": {
+              "samples": [
+                882.5,
+                969.9,
+                878.4,
+                946.3,
+                883.9
+              ],
+              "median": 883.9,
+              "min": 878.4,
+              "max": 969.9
+            },
+            "handler_ms": {
+              "samples": [
+                172.826,
+                169.908,
+                152.587,
+                169.668,
+                159.837
+              ],
+              "median": 169.668,
+              "min": 152.587,
+              "max": 172.826
+            },
+            "s3_read_ms": {
+              "samples": [
+                86.046,
+                84.787,
+                84.53,
+                85.285,
+                89.635
+              ],
+              "median": 85.285,
+              "min": 84.53,
+              "max": 89.635
+            },
+            "detector_ms": {
+              "samples": [
+                86.78,
+                85.121,
+                68.057,
+                84.383,
+                70.202
+              ],
+              "median": 84.383,
+              "min": 68.057,
+              "max": 86.78
+            },
+            "reported_ms": {
+              "samples": [
+                175.53,
+                172.7,
+                155.29,
+                172.49,
+                162.61
+              ],
+              "median": 172.49,
+              "min": 155.29,
+              "max": 175.53
+            },
+            "billed_ms": {
+              "samples": [
+                176.0,
+                173.0,
+                156.0,
+                173.0,
+                163.0
+              ],
+              "median": 173.0,
+              "min": 156.0,
+              "max": 176.0
+            }
+          },
+          "clips_per_second": {
+            "end_to_end": 289.6,
+            "handler": 1508.8
+          },
+          "modeled_usd_per_1000_clips": 2.3e-05
+        },
+        "gpu": {
+          "warm_samples": 5,
+          "timing_ms": {
+            "client_ms": {
+              "samples": [
+                801.5,
+                846.4,
+                832.6,
+                845.5,
+                878.3
+              ],
+              "median": 845.5,
+              "min": 801.5,
+              "max": 878.3
+            },
+            "handler_ms": {
+              "samples": [
+                80.319,
+                78.869,
+                78.555,
+                83.68,
+                78.588
+              ],
+              "median": 78.869,
+              "min": 78.555,
+              "max": 83.68
+            },
+            "s3_read_ms": {
+              "samples": [
+                68.316,
+                67.116,
+                66.638,
+                71.844,
+                66.595
+              ],
+              "median": 67.116,
+              "min": 66.595,
+              "max": 71.844
+            },
+            "detector_ms": {
+              "samples": [
+                12.003,
+                11.753,
+                11.918,
+                11.835,
+                11.993
+              ],
+              "median": 11.918,
+              "min": 11.753,
+              "max": 12.003
+            },
+            "reported_ms": {
+              "samples": [
+                85.285,
+                83.539,
+                81.898,
+                87.7,
+                83.017
+              ],
+              "median": 83.539,
+              "min": 81.898,
+              "max": 87.7
+            },
+            "billed_ms": null
+          },
+          "clips_per_second": {
+            "end_to_end": 302.8,
+            "handler": 3245.9
+          },
+          "modeled_usd_per_1000_clips": 8.1e-05
+        }
+      }
+    ],
+    "one_off": {
+      "cpu": {
+        "calls": 24,
+        "failed_calls": 0,
+        "clips_checked": 1740,
+        "usd": {
+          "billed": 9.7e-05
+        },
+        "usd_per_1000_checked_clips": {
+          "billed": 5.6e-05
+        }
+      },
+      "gpu": {
+        "calls": 24,
+        "failed_calls": 0,
+        "clips_checked": 1740,
+        "usd": {
+          "until_capacity_off_requested": 0.056436,
+          "until_teardown_done": 0.211008
+        },
+        "usd_per_1000_checked_clips": {
+          "until_capacity_off_requested": 0.032434,
+          "until_teardown_done": 0.121269
+        }
+      }
+    },
+    "modeled_assumption": "Modeled: back-to-back calls of one size; the GPU instance is busy 100% of the time with one call at a time (utilization 1.0), billed for reported duration only. Warm throughput is not continuous occupancy; at utilization u the GPU figure divides by u.",
+    "conclusions": {
+      "first_size_gpu_faster_end_to_end": 256,
+      "first_size_gpu_faster_in_handler": 256,
+      "first_size_gpu_cheaper_modeled": null,
+      "rule": "faster = GPU warm maximum below CPU warm minimum (ranges do not overlap); cheaper = modeled at utilization 1.0; only sizes with enough warm pairs count; null = no tested size shows it"
+    }
+  }
+}

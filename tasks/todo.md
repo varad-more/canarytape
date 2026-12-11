@@ -117,11 +117,18 @@ Source kit: ~/Documents/Codex/2026-12-07/re/work/audio-kit (copied here unchange
 
 ## Submission polish + improvements (2026-12-11, owner: "do 1,2 4-6, skip github actions"; then README, description, single-page HTML)
 - [x] 1/5/6 Batch-study runner, offline at $0: one GPU window for all sizes, GPU function deleted first right after the last call, every clip of 1/32/256 checked against the ground truth on both backends. Estimate: expected $0.2220 (1 x g6.xlarge, ~13.6 min), upper bound $1.3665 (3 instances, 30 min)
-- [ ] 1 Paid batch-study run: needs the owner's separate authorization (account, region, estimate, window)
-- [x] 2 Bill: CloudTrail (free) shows one g6.xlarge ever launched (i-06451517bc0e51031, 2026-12-10). Running-only <= 235 s (0.0653 h); until terminated 591-639 s (0.164-0.178 h). One Cost Explorer request ($0.01) distinguishes them; script ready, not run, needs the owner's OK
+- [x] 1 Paid batch-study run ct-20261211-213643-f0e7 (owner: "ya do it", 2026-12-11 ~21:35Z; personal account, us-east-2, expected $0.22, cap $1.37): PASS. 6 pilot pairs + 5 warm pairs at 1/32/256, 1,740 clips per backend all match the ground truth, no throttles/retries/invalid input. Cleanup verified by the run and by an independent read-only sweep (21:55:48Z). GPU instance 218 s launch->terminate (CloudTrail)
+- [x] 2 Bill (one Cost Explorer request, $0.01, owner OK): 2026-12-10 g6.xlarge 0.063611 h = 229 s, management fee same hours; GPU $0.0562 billed. Shutdown is not billed; the article's range is replaced by the billed figure ($9.36 per 1,000 clips). Saved as runs/ct-20261210-202216-f22c/bill-2026-12-10.json
 - [x] 4 Clips under neutral names: article/clip-a.wav, clip-b.wav (copies of fixtures/clean.wav, glitch.wav); table.py checks the bytes
 - [x] README rewritten (results at a glance, quick start, AWS workflow, testing, layout, limitations); GitHub description and topics set
 - [x] docs/index.html: single self-contained page (audio embedded, inline SVG, no scripts); table.py checks every table cell, quoted number and warm sample on it; rendered light/dark/desktop/390 px
 - [x] Checks (venv Python): rehearse.py PASS; pilot_check.py PASS, 20 scenarios + 1,400 CLI calls validated; table.py exit 0
 - [x] mutants.py now requires the unmodified copy to pass first (a run without NumPy had reported 21/21 caught because the baseline itself failed)
 - [x] Commit and push
+
+## Batch study results into the write-up (2026-12-11)
+- [x] share.py: both runs shared, incl. responses/ and bill-*.json; request IDs ending in 12 digits no longer trip the account check
+- [x] table.py recomputes the study tables and conclusions, re-checks all 3,468 returned clips against the ground truth and the S3 objects against the corpus, and checks the pilot's CPU usage against the bill
+- [x] draft.md, docs/index.html (new "where the handler time goes" chart), README results at a glance
+- Result: GPU clearly faster in detector time from 32 clips and in handler time (incl. S3 read) at 256; end to end only by a 0.1 ms range gap at 256 (not counted as clear); never cheaper (always busy at 256: GPU 3.5x the CPU)
+- [ ] Owner: read the 2026-12-11 bill later (one more $0.01 request) if the study's GPU dollars should be billed rather than modeled; optional repeat at 256 with more pairs to settle end to end (new paid run)

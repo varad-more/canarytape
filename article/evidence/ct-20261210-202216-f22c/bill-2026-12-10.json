@@ -1,0 +1,52 @@
+{
+  "source": "aws ce get-cost-and-usage, one request ($0.01), RECORD_TYPE=Usage (credits excluded), DAILY, grouped by USAGE_TYPE",
+  "queried_at": "2026-12-11T21:36Z",
+  "day": "2026-12-10",
+  "granularity": "daily, whole account, us-east-2 rows only",
+  "estimated": true,
+  "note": "CloudTrail shows one g6.xlarge launched on 2026-12-10 (the pilot's), so the g6.xlarge rows are that instance. Lambda-GB-Second is $0 because of the free tier; the article uses list price instead.",
+  "rows": [
+    {
+      "usage_type": "USE2-BoxUsage:g6.xlarge",
+      "quantity": 0.063611,
+      "unit": "Hrs",
+      "unblended_usd": 0.0511941328
+    },
+    {
+      "usage_type": "USE2-EBS:VolumeUsage.gp3",
+      "quantity": 0.0025653375,
+      "unit": "GB-Month",
+      "unblended_usd": 0.000205227
+    },
+    {
+      "usage_type": "USE2-Lambda-GB-Second",
+      "quantity": 5.872,
+      "unit": "Lambda-GB-Second",
+      "unblended_usd": 0.0
+    },
+    {
+      "usage_type": "USE2-Lambda-Managed-Instances-Request",
+      "quantity": 6.0,
+      "unit": "Requests",
+      "unblended_usd": 1.2e-06
+    },
+    {
+      "usage_type": "USE2-Lambda-Managed-Instances-g6.xlarge-Management-Hours",
+      "quantity": 0.063611,
+      "unit": "Hrs",
+      "unblended_usd": 0.0049914279
+    },
+    {
+      "usage_type": "USE2-PublicIPv4:InUseAddress",
+      "quantity": 0.172777,
+      "unit": "Hrs",
+      "unblended_usd": 0.000863885
+    },
+    {
+      "usage_type": "USE2-Request",
+      "quantity": 6.0,
+      "unit": "Requests",
+      "unblended_usd": 0.0
+    }
+  ]
+}

@@ -6,17 +6,19 @@ CanaryTape flags 100 ms glitches in 8 kHz mono audio. The same `detector.py` run
 
 ## Results at a glance
 
-From run `ct-20261210-202216-f22c`, us-east-2, 2026-12-10. Every number is recomputed from the saved records by `python3 article/table.py`, which fails if the page or the draft disagrees.
+Two paid runs in us-east-2: a pilot (`ct-20261210-202216-f22c`, one clip sent inline, 2026-12-10) and a batch study (`ct-20261211-213643-f0e7`, batches of 1, 32 and 256 clips read from S3, 2026-12-11). Every number is recomputed from the saved records by `python3 article/table.py`, which also re-checks every returned clip against the ground truth and fails if the page or the draft disagrees.
 
-| | CPU (2,048 MB, NumPy) | GPU (g6.xlarge, CuPy) | Label |
+| Batch study, warm medians, 5 pairs per size | CPU (2,048 MB, NumPy) | GPU (g6.xlarge, CuPy) | Label |
 |---|---|---|---|
-| Same finding for the same bytes | 6 of 6 calls | 6 of 6 calls, 0 parity failures | measured |
-| Warm handler time, one clip, median (range) | 0.502 ms (0.485–0.543) | 0.930 ms (0.847–1.169) | measured |
-| Time until the function can serve | first call: 2,921 ms billed, including 2,591 ms of start-up | 211 s from starting to create the GPU side to an active version | measured |
-| Cost of the run per 1,000 clips | $0.0165 | $9.61 to $26.13 | modeled |
-| Batches of 32 and 256 clips | not run | not run | unverified |
+| Clips checked against the ground truth, mismatches | 1,740, 0 | 1,740, 0 | measured |
+| Detector time, 32 / 256 clips | 9.35 / 84.4 ms | 2.21 / 11.9 ms | measured |
+| Handler time incl. S3 read, 32 / 256 clips | 41.8 / 169.7 ms | 31.0 / 78.9 ms | measured |
+| End to end through the AWS CLI, 256 clips | 883.9 ms | 845.5 ms | measured |
+| Cost per 1,000 clips, always busy, 256 clips per call | $0.000023 | $0.000081 | modeled |
+| Cost per 1,000 clips, the batch study as run | $0.000056 | $0.031 | modeled |
+| Cost per 1,000 clips, the pilot as run | $0.0165 | $9.36 (from the bill) | measured for the GPU |
 
-The GPU instance was alive for 235 to 639 seconds to serve about 2 seconds of work. The range depends on whether the shutdown is billed, which two AWS pages describe differently. Nothing here is a billed amount yet. **Price/performance conclusions are pending the batch study.**
+The GPU is clearly faster at analysing 32 or more clips, but at no tested batch size is it cheaper. The pilot's bill shows the GPU instance billed for 229 seconds of running time, not for its six-minute shutdown. The write-up explains the boundaries and assumptions behind each figure.
 
 ## Quick start (offline, no AWS account)
 
@@ -80,7 +82,7 @@ Account, profile and Region are fixed at `plan` time in `runs/RUN/manifest.json`
 | `pilot.py plan --account ID --profile P --subnets subnet-a,subnet-b [--security-group sg-x] [--study]` | Writes the ownership manifest (names, ARNs, tags, policies, planned versions) and the input hashes, and prints the cost estimate. Local only | $0 |
 | `pilot.py build` | Builds both linux/amd64 images locally, then runs layout, hash, import and handler checks inside them | $0 |
 | `pilot.py run --run-id RUN` | Dry run of the whole run, then teardown, on a copy in `runs/RUN/dryrun/` | $0 |
-| `pilot.py run --run-id RUN --execute` | Creates log groups, a security group with no inbound rules (unless `--security-group` names an existing one), roles and an ECR repo. Then it pushes the images and pins them by digest, creates the CPU function and version 1, arms the watchdog, creates the g6.xlarge capacity provider and the GPU function, publishes version 1, and runs 6 interleaved CPU/GPU pairs. With `--study` it then runs the batch study in the same GPU window. Teardown always runs afterwards | Up to $1.37 at list price for a 30-minute window if all 3 allowed instances run. Expected with `--study`: $0.22 (one instance for about 14 minutes). The passing pilot used one instance, for about $0.06 to $0.16 |
+| `pilot.py run --run-id RUN --execute` | Creates log groups, a security group with no inbound rules (unless `--security-group` names an existing one), roles and an ECR repo. Then it pushes the images and pins them by digest, creates the CPU function and version 1, arms the watchdog, creates the g6.xlarge capacity provider and the GPU function, publishes version 1, and runs 6 interleaved CPU/GPU pairs. With `--study` it then runs the batch study in the same GPU window. Teardown always runs afterwards | Up to $1.37 at list price for a 30-minute window if all 3 allowed instances run. Expected with `--study`: $0.22 (one instance for about 14 minutes). The pilot's instance was billed $0.0562 for 229 seconds |
 | `pilot.py recover --run-id RUN [--execute]` | After a crash or restart, deletes whatever the manifest says this run started creating | $0, and it stops GPU billing |
 | `pilot.py teardown --run-id RUN [--execute]` | The same cleanup, used at the end of a normal run. It saves the logs locally first and deletes only run-named resources. It then confirms that no run-tagged instances, volumes or network interfaces remain, asking for Lambda-managed resources explicitly, because EC2 hides them from a normal listing | $0 |
 
@@ -122,5 +124,5 @@ Account, profile and Region are fixed at `plan` time in `runs/RUN/manifest.json`
 
 - The spectral peak is read in 10 Hz bins. A tone 21 to 24 Hz off pitch (for example 1,024 Hz) lands in the 1,020 Hz bin and is not flagged.
 - Windows do not overlap. A glitch that covers only half of a window can lose the peak to the 1,000 Hz tone and go unflagged.
-- The paid run covered one clip per call. The batch-study runner is built and tested offline only. Batches of 32 and 256 on Lambda, GPU cold start, real S3 reads from GPU instances and the billed amount are not yet measured.
+- The batch study used one request at a time per environment, one GPU instance type and batches up to 256 clips. The first GPU call takes about two seconds in the handler in both runs; the cause is not known. The 2026-12-11 bill was not available when the write-up was made.
 - GPU functions on Lambda Managed Instances are new. The AWS statements here were checked on 2026-12-11 and may change.

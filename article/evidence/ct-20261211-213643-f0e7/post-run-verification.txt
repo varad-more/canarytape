@@ -1,0 +1,5 @@
+Independent post-run verification, 2026-12-11 21:55:48Z (read-only sweep, us-east-2; nothing deleted)
+- run verdict: PASS, pilot 6/6 pairs, study sizes 1/32/256 with 5 warm pairs each, cleanup_verified=True
+- CloudTrail: 1 RunInstances (g6.xlarge i-0ac429ffb3887f739) at 21:42:29Z; GPU function deleted 21:44:56Z; TerminateInstances by Lambda at 21:46:07Z (running -> shutting-down), repeated to 21:52:16Z; instance terminated at the sweep
+- sweep, managed resources included: no other instances, no volumes, no network interfaces, no Elastic IPs, NAT gateways or VPC endpoints; no ct- security groups, Lambda functions, capacity providers, ECR repositories, ct- roles, /aws/lambda log groups, schedules or ct- buckets
+- final: PASS (cleanup verified independently)

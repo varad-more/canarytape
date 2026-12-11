@@ -1,0 +1,135 @@
+[
+ {
+  "logStreamName": "ct-20261211-213643-f0e7-gpu-cp/managed-instances",
+  "timestamp": 1797025342481,
+  "message": "{\"timestamp\":\"2026-12-11T21:42:22.481922189Z\",\"level\":\"INFO\",\"operation\":\"FunctionLifecycle\",\"message\":\"Function version is being activated.\",\"metadata\":{\"capacityProviderArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:capacity-provider:ct-20261211-213643-f0e7-gpu-cp\",\"functionName\":\"ct-20261211-213643-f0e7-gpu\",\"functionVersionArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:function:ct-20261211-213643-f0e7-gpu:1\",\"functionVersion\":\"1\",\"lastUpdateStatus\":\"InProgress\",\"minExecutionEnvironments\":1}}\n",
+  "ingestionTime": 1797025348478,
+  "eventId": "40075004277971009391057038607477556958802863431822934016"
+ },
+ {
+  "logStreamName": "ct-20261211-213643-f0e7-gpu-cp/managed-instances",
+  "timestamp": 1797025342570,
+  "message": "{\"timestamp\":\"2026-12-11T21:42:22.570660920Z\",\"level\":\"INFO\",\"operation\":\"FunctionLifecycle\",\"message\":\"No available capacity: requesting new instance launch.\",\"metadata\":{\"capacityProviderArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:capacity-provider:ct-20261211-213643-f0e7-gpu-cp\",\"functionName\":\"ct-20261211-213643-f0e7-gpu\",\"functionVersionArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:function:ct-20261211-213643-f0e7-gpu:1\",\"functionVersion\":\"1\",\"lastUpdateStatus\":\"InProgress\",\"executionEnvironmentDeficit\":1}}\n",
+  "ingestionTime": 1797025348478,
+  "eventId": "40075004279955775713726264067074235885068567605855191041"
+ },
+ {
+  "logStreamName": "ct-20261211-213643-f0e7-gpu-cp/managed-instances",
+  "timestamp": 1797025348016,
+  "message": "{\"timestamp\":\"2026-12-11T21:42:28.016662658Z\",\"level\":\"INFO\",\"operation\":\"InstanceLifecycle\",\"message\":\"Launching instance\",\"metadata\":{\"capacityProviderArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:capacity-provider:ct-20261211-213643-f0e7-gpu-cp\",\"instanceTypes\":[\"g6.xlarge\"],\"availabilityZones\":[\"us-east-2a\"],\"launchRequestId\":\"ad6c06af-9634-37ad-a404-c3c7dfc5dd6d\"}}\n",
+  "ingestionTime": 1797025348478,
+  "eventId": "40075004401405634064924037695877757597911544367424536578"
+ },
+ {
+  "logStreamName": "ct-20261211-213643-f0e7-gpu-cp/managed-instances",
+  "timestamp": 1797025362502,
+  "message": "{\"timestamp\":\"2026-12-11T21:42:42.502274464Z\",\"level\":\"INFO\",\"operation\":\"FunctionLifecycle\",\"message\":\"No available capacity: requesting new instance launch.\",\"metadata\":{\"capacityProviderArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:capacity-provider:ct-20261211-213643-f0e7-gpu-cp\",\"functionName\":\"ct-20261211-213643-f0e7-gpu\",\"functionVersionArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:function:ct-20261211-213643-f0e7-gpu:1\",\"functionVersion\":\"1\",\"lastUpdateStatus\":\"InProgress\",\"executionEnvironmentDeficit\":1}}\n",
+  "ingestionTime": 1797025371523,
+  "eventId": "40075004724454229010838644552024174018772787890216960000"
+ },
+ {
+  "logStreamName": "ct-20261211-213643-f0e7-gpu-cp/managed-instances",
+  "timestamp": 1797025374099,
+  "message": "{\"timestamp\":\"2026-12-11T21:42:54.099218384Z\",\"level\":\"INFO\",\"operation\":\"InstanceLifecycle\",\"message\":\"Launched g6.xlarge instance i-0ac429ffb3887f739 in us-east-2a\",\"metadata\":{\"capacityProviderArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:capacity-provider:ct-20261211-213643-f0e7-gpu-cp\",\"instanceTypes\":[\"g6.xlarge\"],\"availabilityZones\":[\"us-east-2a\"],\"instanceId\":\"i-0ac429ffb3887f739\",\"launchRequestId\":\"ad6c06af-9634-37ad-a404-c3c7dfc5dd6d\"}}\n",
+  "ingestionTime": 1797025377410,
+  "eventId": "40075004983075971078198281131530350877640669318559563776"
+ },
+ {
+  "logStreamName": "ct-20261211-213643-f0e7-gpu-cp/managed-instances",
+  "timestamp": 1797025382519,
+  "message": "{\"timestamp\":\"2026-12-11T21:43:02.519240890Z\",\"level\":\"INFO\",\"operation\":\"ExecutionEnvironmentLifecycle\",\"message\":\"Execution environment is being created.\",\"metadata\":{\"capacityProviderArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:capacity-provider:ct-20261211-213643-f0e7-gpu-cp\",\"functionName\":\"ct-20261211-213643-f0e7-gpu\",\"functionVersion\":\"1\",\"functionVersionArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:function:ct-20261211-213643-f0e7-gpu:1\",\"instanceId\":\"i-0ac429ffb3887f739\",\"cloudWatchLogStreamName\":\"2026/12/11/ct-20261211-213643-f0e7-gpu[1]99eb106a9db94e3cbcdb34c66207f789\"}}\n",
+  "ingestionTime": 1797025391537,
+  "eventId": "40075005170848245649826128000339669966704146807012458496"
+ },
+ {
+  "logStreamName": "ct-20261211-213643-f0e7-gpu-cp/managed-instances",
+  "timestamp": 1797025416972,
+  "message": "{\"timestamp\":\"2026-12-11T21:43:36.972Z\",\"level\":\"INFO\",\"operation\":\"ExecutionEnvironmentLifecycle\",\"message\":\"Execution environment created.\",\"metadata\":{\"capacityProviderArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:capacity-provider:ct-20261211-213643-f0e7-gpu-cp\",\"functionName\":\"ct-20261211-213643-f0e7-gpu\",\"functionVersion\":\"1\",\"functionVersionArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:function:ct-20261211-213643-f0e7-gpu:1\",\"instanceId\":\"i-0ac429ffb3887f739\",\"cloudWatchLogStreamName\":\"2026/12/11/ct-20261211-213643-f0e7-gpu[1]99eb106a9db94e3cbcdb34c66207f789\"}}\n",
+  "ingestionTime": 1797025425987,
+  "eventId": "40075005939175819974801687137317332108768633312127352832"
+ },
+ {
+  "logStreamName": "ct-20261211-213643-f0e7-gpu-cp/managed-instances",
+  "timestamp": 1797025422562,
+  "message": "{\"timestamp\":\"2026-12-11T21:43:42.562765588Z\",\"level\":\"INFO\",\"operation\":\"FunctionLifecycle\",\"message\":\"Function version is active.\",\"metadata\":{\"capacityProviderArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:capacity-provider:ct-20261211-213643-f0e7-gpu-cp\",\"functionName\":\"ct-20261211-213643-f0e7-gpu\",\"functionVersionArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:function:ct-20261211-213643-f0e7-gpu:1\",\"functionVersion\":\"1\",\"lastUpdateStatus\":\"Successful\",\"executionEnvironmentCount\":1}}\n",
+  "ingestionTime": 1797025431580,
+  "eventId": "40075006063836985634587870505263423241445522742963929088"
+ },
+ {
+  "logStreamName": "ct-20261211-213643-f0e7-gpu-cp/managed-instances",
+  "timestamp": 1797025442565,
+  "message": "{\"timestamp\":\"2026-12-11T21:44:02.565448314Z\",\"level\":\"INFO\",\"operation\":\"FunctionLifecycle\",\"message\":\"Function scaling configuration is being updated.\",\"metadata\":{\"capacityProviderArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:capacity-provider:ct-20261211-213643-f0e7-gpu-cp\",\"functionName\":\"ct-20261211-213643-f0e7-gpu\",\"functionVersionArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:function:ct-20261211-213643-f0e7-gpu:1\",\"functionVersion\":\"1\",\"lastUpdateStatus\":\"InProgress\",\"previousMinExecutionEnvironments\":1,\"newMinExecutionEnvironments\":1,\"newMaxExecutionEnvironments\":1}}\n",
+  "ingestionTime": 1797025451804,
+  "eventId": "40075006509918791840795925229851904911050317848125702144"
+ },
+ {
+  "logStreamName": "ct-20261211-213643-f0e7-gpu-cp/managed-instances",
+  "timestamp": 1797025442565,
+  "message": "{\"timestamp\":\"2026-12-11T21:44:02.565558778Z\",\"level\":\"INFO\",\"operation\":\"FunctionLifecycle\",\"message\":\"Function scaling configuration updated.\",\"metadata\":{\"capacityProviderArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:capacity-provider:ct-20261211-213643-f0e7-gpu-cp\",\"functionName\":\"ct-20261211-213643-f0e7-gpu\",\"functionVersionArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:function:ct-20261211-213643-f0e7-gpu:1\",\"functionVersion\":\"1\",\"lastUpdateStatus\":\"Successful\",\"previousMinExecutionEnvironments\":1,\"newMinExecutionEnvironments\":1,\"newMaxExecutionEnvironments\":1}}\n",
+  "ingestionTime": 1797025451804,
+  "eventId": "40075006509918791840795925229851904911050317848125702145"
+ },
+ {
+  "logStreamName": "ct-20261211-213643-f0e7-gpu-cp/managed-instances",
+  "timestamp": 1797025458548,
+  "message": "{\"timestamp\":\"2026-12-11T21:44:18.548195901Z\",\"level\":\"WARN\",\"operation\":\"Autoscaling\",\"message\":\"Scale-out blocked: function's maximum execution environments reached.\",\"metadata\":{\"capacityProviderArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:capacity-provider:ct-20261211-213643-f0e7-gpu-cp\",\"functionName\":\"ct-20261211-213643-f0e7-gpu\",\"functionVersionArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:function:ct-20261211-213643-f0e7-gpu:1\",\"functionVersion\":\"1\",\"action\":\"scaleOut\",\"maxExecutionEnvironments\":1,\"executionEnvironmentCount\":1}}\n",
+  "ingestionTime": 1797025467566,
+  "eventId": "40075006866351602348910874920072169463676460550546391040"
+ },
+ {
+  "logStreamName": "ct-20261211-213643-f0e7-gpu-cp/managed-instances",
+  "timestamp": 1797025502475,
+  "message": "{\"timestamp\":\"2026-12-11T21:45:02.475130646Z\",\"level\":\"INFO\",\"operation\":\"FunctionLifecycle\",\"message\":\"Function version is being deleted.\",\"metadata\":{\"capacityProviderArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:capacity-provider:ct-20261211-213643-f0e7-gpu-cp\",\"functionName\":\"ct-20261211-213643-f0e7-gpu\",\"functionVersionArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:function:ct-20261211-213643-f0e7-gpu:1\",\"functionVersion\":\"1\",\"lastUpdateStatus\":\"InProgress\"}}\n",
+  "ingestionTime": 1797025511490,
+  "eventId": "40075007845956436684765557711412881039443834249568124928"
+ },
+ {
+  "logStreamName": "ct-20261211-213643-f0e7-gpu-cp/managed-instances",
+  "timestamp": 1797025502488,
+  "message": "{\"timestamp\":\"2026-12-11T21:45:02.488Z\",\"level\":\"INFO\",\"operation\":\"ExecutionEnvironmentLifecycle\",\"message\":\"Execution environment is being terminated.\",\"metadata\":{\"capacityProviderArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:capacity-provider:ct-20261211-213643-f0e7-gpu-cp\",\"functionName\":\"ct-20261211-213643-f0e7-gpu\",\"functionVersion\":\"1\",\"functionVersionArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:function:ct-20261211-213643-f0e7-gpu:1\",\"instanceId\":\"i-0ac429ffb3887f739\",\"cloudWatchLogStreamName\":\"2026/12/11/ct-20261211-213643-f0e7-gpu[1]99eb106a9db94e3cbcdb34c66207f789\"}}\n",
+  "ingestionTime": 1797025511490,
+  "eventId": "40075007846246346372346455812252845376988262949145870337"
+ },
+ {
+  "logStreamName": "ct-20261211-213643-f0e7-gpu-cp/managed-instances",
+  "timestamp": 1797025507861,
+  "message": "{\"timestamp\":\"2026-12-11T21:45:07.861Z\",\"level\":\"INFO\",\"operation\":\"ExecutionEnvironmentLifecycle\",\"message\":\"Execution environment terminated.\",\"metadata\":{\"capacityProviderArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:capacity-provider:ct-20261211-213643-f0e7-gpu-cp\",\"functionName\":\"ct-20261211-213643-f0e7-gpu\",\"functionVersion\":\"1\",\"functionVersionArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:function:ct-20261211-213643-f0e7-gpu:1\",\"instanceId\":\"i-0ac429ffb3887f739\",\"cloudWatchLogStreamName\":\"2026/12/11/ct-20261211-213643-f0e7-gpu[1]99eb106a9db94e3cbcdb34c66207f789\"}}\n",
+  "ingestionTime": 1797025516765,
+  "eventId": "40075007966068250324051493958101345922269961858600796160"
+ },
+ {
+  "logStreamName": "ct-20261211-213643-f0e7-gpu-cp/managed-instances",
+  "timestamp": 1797025522468,
+  "message": "{\"timestamp\":\"2026-12-11T21:45:22.468969893Z\",\"level\":\"INFO\",\"operation\":\"FunctionLifecycle\",\"message\":\"Function version is deleted.\",\"metadata\":{\"capacityProviderArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:capacity-provider:ct-20261211-213643-f0e7-gpu-cp\",\"functionName\":\"ct-20261211-213643-f0e7-gpu\",\"functionVersionArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:function:ct-20261211-213643-f0e7-gpu:1\",\"functionVersion\":\"1\",\"lastUpdateStatus\":\"Successful\"}}\n",
+  "ingestionTime": 1797025531485,
+  "eventId": "40075008291815235438988306204308955720610059509034385408"
+ },
+ {
+  "logStreamName": "ct-20261211-213643-f0e7-gpu-cp/managed-instances",
+  "timestamp": 1797025566879,
+  "message": "{\"timestamp\":\"2026-12-11T21:46:06.879806437Z\",\"level\":\"INFO\",\"operation\":\"Autoscaling\",\"message\":\"Workers scaling to zero: no active functions remain.\",\"metadata\":{\"capacityProviderArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:capacity-provider:ct-20261211-213643-f0e7-gpu-cp\"}}\n",
+  "ingestionTime": 1797025575898,
+  "eventId": "40075009282213630450931810596743897283618970788354064384"
+ },
+ {
+  "logStreamName": "ct-20261211-213643-f0e7-gpu-cp/managed-instances",
+  "timestamp": 1797025566898,
+  "message": "{\"timestamp\":\"2026-12-11T21:46:06.898018350Z\",\"level\":\"INFO\",\"operation\":\"InstanceLifecycle\",\"message\":\"Terminating i-0ac429ffb3887f739\",\"metadata\":{\"capacityProviderArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:capacity-provider:ct-20261211-213643-f0e7-gpu-cp\",\"instanceTypes\":[\"g6.xlarge\"],\"availabilityZones\":[\"us-east-2a\"],\"instanceId\":\"i-0ac429ffb3887f739\"}}\n",
+  "ingestionTime": 1797025575898,
+  "eventId": "40075009282637344609703892436433075930799289656967692289"
+ },
+ {
+  "logStreamName": "ct-20261211-213643-f0e7-gpu-cp/managed-instances",
+  "timestamp": 1797025567317,
+  "message": "{\"timestamp\":\"2026-12-11T21:46:07.317759735Z\",\"level\":\"INFO\",\"operation\":\"InstanceLifecycle\",\"message\":\"Terminated i-0ac429ffb3887f739\",\"metadata\":{\"capacityProviderArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:capacity-provider:ct-20261211-213643-f0e7-gpu-cp\",\"instanceTypes\":[\"g6.xlarge\"],\"availabilityZones\":[\"us-east-2a\"],\"instanceId\":\"i-0ac429ffb3887f739\"}}\n",
+  "ingestionTime": 1797025575898,
+  "eventId": "40075009291981356847888223532736541887038953127973486594"
+ },
+ {
+  "logStreamName": "ct-20261211-213643-f0e7-gpu-cp/managed-instances",
+  "timestamp": 1797025869612,
+  "message": "{\"timestamp\":\"2026-12-11T21:51:09.612056346Z\",\"level\":\"INFO\",\"operation\":\"InstanceLifecycle\",\"message\":\"Terminated i-0ac429ffb3887f739\",\"metadata\":{\"capacityProviderArn\":\"arn:aws:lambda:us-east-2:ACCOUNT:capacity-provider:ct-20261211-213643-f0e7-gpu-cp\",\"instanceTypes\":[\"g6.xlarge\"],\"availabilityZones\":[\"us-east-2a\"],\"instanceId\":\"i-0ac429ffb3887f739\"}}\n",
+  "ingestionTime": 1797025878628,
+  "eventId": "40075016033385126637702946469254136602165327680397115392"
+ }
+]
