@@ -87,8 +87,8 @@ Source kit: ~/Documents/Codex/2026-12-07/re/work/audio-kit (copied here unchange
   - [x] Re-verified on a fresh copy in a "-gpu" path: rehearse PASS, own unseen-audio tests 13/13, batch 24/24 comparisons, pilot_check PASS (18 lines), AWS sweep empty at 05:36Z
 - Still open:
   - [ ] pilot.py changes above are simulator-verified only; first real use is the next paid run
-  - [ ] No git commit to cite; bill not reconciled (Cost Explorer API costs $0.01 per request). Article draft: done, see the end of this file
-  - [ ] Before sharing: account ID in 5 folders under runs/, VPC/subnet/SG IDs in PREFLIGHT.md
+  - [ ] Bill not reconciled (Cost Explorer API costs $0.01 per request). Article draft: done, see the end of this file
+  - [x] Before sharing: runs/ kept out of git; account and network IDs redacted in PREFLIGHT.md and tasks/ (2026-12-11)
 
 ## Next stage: batch study (runbook 5) - plan only, nothing built, needs a go-ahead and then a separate paid-run authorization
 - [ ] Handlers report S3 read time and detector time separately (rebuild both images)
@@ -107,4 +107,10 @@ Source kit: ~/Documents/Codex/2026-12-07/re/work/audio-kit (copied here unchange
 - [x] Check: identifiers scan, table.py passes, links resolve
 - Review: draft delivered for review, nothing published. Batch rows 32/256 are unverified and the price/performance conclusion is pending.
 - Finding: the GPU one-off cost is now a range, $0.0577 (235 s, running only) to $0.1568 (639 s, until teardown finished). EC2 docs say shutting-down is not billed; the Lambda scaling page says charges continue until termination completes. Earlier reports used only the 235 s figure.
-- [ ] Owner: read the bill for 2026-12-10 to settle the range; decide where the article is published (audio embed) and whether to create a git repo
+- [ ] Owner: read the bill for 2026-12-10 to settle the range; decide where the article is published (audio embed)
+
+## GitHub repo (2026-12-11, owner asked: personal account, commits from Wednesday)
+- [x] Private repo varad-more/canarytape; no git history existed, so commits are rebuilt from file modification times (Wed 2026-12-09 to Thu 2026-12-10, PST). A file edited on Thursday appears only in Thursday's commit; its Wednesday version was not kept.
+- [x] Not in git: runs/ (account ID, raw AWS responses), .venv/, __pycache__/
+- [x] Account digits and VPC/subnet/IGW/SG IDs redacted in PREFLIGHT.md and tasks/ before the first commit, so no commit contains them
+- [x] Check: history scanned for the account ID and 17-hex network IDs; fresh clone runs article/table.py
