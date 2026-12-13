@@ -137,4 +137,4 @@ Source kit: ~/Documents/Codex/2026-12-07/re/work/audio-kit (copied here unchange
 ## Release (2026-12-13)
 - [x] MIT LICENSE, README License section, page footer links the repo
 - [x] Draft/README/page wording updated for a public repo
-- [ ] Full-history scan (account IDs, last four, network IDs, keys, work email, commit identities) -> push -> make the repo public -> check links and a fresh clone
+- [x] Full-history scan of all 11 commits: 0 account IDs, last-four forms, network IDs, keys, ARNs/ECR URIs with accounts, work-email traces; every commit is the personal identity. Pushed b364bda; repo made PUBLIC 2026-12-13; GitHub detects MIT; all 23 GitHub links on the page/README return 200 anonymously; anonymous fresh clone: table.py, rehearse.py, pilot_check.py all PASS
