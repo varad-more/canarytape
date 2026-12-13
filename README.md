@@ -1,6 +1,6 @@
 # CanaryTape: one audio-glitch detector on a CPU Lambda and a GPU Lambda
 
-CanaryTape flags 100 ms glitches in 8 kHz mono audio. The same `detector.py` runs on NumPy in a CPU AWS Lambda function and on CuPy in a GPU function on Lambda Managed Instances (g6.xlarge, NVIDIA L4). The repo holds the detector, both container images, a deploy/run/teardown tool that is a dry run unless told otherwise, and the measured results of one paid run.
+CanaryTape flags 100 ms glitches in 8 kHz mono audio. The same `detector.py` runs on NumPy in a CPU AWS Lambda function and on CuPy in a GPU function on Lambda Managed Instances (g6.xlarge, NVIDIA L4). The repo holds the detector, both container images, a deploy/run/teardown tool that is a dry run unless told otherwise, and the measured results of two paid runs.
 
 **Write-up:** [`docs/index.html`](docs/index.html) is a single self-contained page (the audio is embedded) that explains the project and its results. [`article/draft.md`](article/draft.md) has the same content as Markdown.
 
@@ -15,10 +15,10 @@ Two paid runs in us-east-2: a pilot (`ct-20261210-202216-f22c`, one clip sent in
 | Handler time incl. S3 read, 32 / 256 clips | 41.8 / 169.7 ms | 31.0 / 78.9 ms | measured |
 | End to end through the AWS CLI, 256 clips | 883.9 ms | 845.5 ms | measured |
 | Cost per 1,000 clips, always busy, 256 clips per call | $0.000023 | $0.000081 | modeled |
-| Cost per 1,000 clips, the batch study as run | $0.000056 | $0.031 | modeled |
+| Cost per 1,000 clips, the batch study as run | $0.000056 | $0.030 (from the bill) | measured for the GPU |
 | Cost per 1,000 clips, the pilot as run | $0.0165 | $9.36 (from the bill) | measured for the GPU |
 
-The GPU is clearly faster at analysing 32 or more clips, but at no tested batch size is it cheaper. The pilot's bill shows the GPU instance billed for 229 seconds of running time, not for its six-minute shutdown. The write-up explains the boundaries and assumptions behind each figure.
+The GPU is clearly faster at analysing 32 or more clips, but at no tested batch size is it cheaper. Both days' bills show the GPU instance billed only for its running time (229 and 212 seconds), not for the minutes it spent shutting down. The write-up explains the boundaries and assumptions behind each figure.
 
 ## Quick start (offline, no AWS account)
 
@@ -119,10 +119,15 @@ Account, profile and Region are fixed at `plan` time in `runs/RUN/manifest.json`
 | `article/` | Markdown write-up, the redacted run evidence and the scripts that check them |
 | `docs/index.html` | Single-page write-up |
 | `tasks/` | Working notes: plan, verification report, lessons |
+| `LICENSE` | MIT |
 
 ## Limitations
 
 - The spectral peak is read in 10 Hz bins. A tone 21 to 24 Hz off pitch (for example 1,024 Hz) lands in the 1,020 Hz bin and is not flagged.
 - Windows do not overlap. A glitch that covers only half of a window can lose the peak to the 1,000 Hz tone and go unflagged.
-- The batch study used one request at a time per environment, one GPU instance type and batches up to 256 clips. The first GPU call takes about two seconds in the handler in both runs; the cause is not known. The 2026-12-11 bill was not available when the write-up was made.
+- The batch study used one request at a time per environment, one GPU instance type and batches up to 256 clips. The first GPU call takes about two seconds in the handler in both runs; the cause is not known.
 - GPU functions on Lambda Managed Instances are new. The AWS statements here were checked on 2026-12-11 and may change.
+
+## License
+
+MIT. See [`LICENSE`](LICENSE).

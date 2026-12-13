@@ -131,4 +131,10 @@ Source kit: ~/Documents/Codex/2026-12-07/re/work/audio-kit (copied here unchange
 - [x] table.py recomputes the study tables and conclusions, re-checks all 3,468 returned clips against the ground truth and the S3 objects against the corpus, and checks the pilot's CPU usage against the bill
 - [x] draft.md, docs/index.html (new "where the handler time goes" chart), README results at a glance
 - Result: GPU clearly faster in detector time from 32 clips and in handler time (incl. S3 read) at 256; end to end only by a 0.1 ms range gap at 256 (not counted as clear); never cheaper (always busy at 256: GPU 3.5x the CPU)
-- [ ] Owner: read the 2026-12-11 bill later (one more $0.01 request) if the study's GPU dollars should be billed rather than modeled; optional repeat at 256 with more pairs to settle end to end (new paid run)
+- [x] 2026-12-11 bill (one Cost Explorer request, $0.01; owner: "add license, and everything", 2026-12-13): g6.xlarge 0.058889 h = 212 s vs 218 s launch->terminate in CloudTrail; GPU $0.0520 billed ($0.030 per 1,000 clips). CloudTrail: the study's instance is the only g6.xlarge launched that day. Bill's Lambda GB-s 5.536 = the run's 2,768 ms x 2 GB. S3/ECR storage rows left out (grouped by usage type they mix with other storage in the account)
+- [ ] Optional repeat at 256 with more pairs to settle end to end: new paid run, needs its own authorization
+
+## Release (2026-12-13)
+- [x] MIT LICENSE, README License section, page footer links the repo
+- [x] Draft/README/page wording updated for a public repo
+- [ ] Full-history scan (account IDs, last four, network IDs, keys, work email, commit identities) -> push -> make the repo public -> check links and a fresh clone

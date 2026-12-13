@@ -1,6 +1,6 @@
 # Can you hear the glitch? One detector on a CPU Lambda and a GPU Lambda
 
-*Draft for review. Serverless 4x4 submission by Varad More. Not published anywhere.*
+*Draft for review. Serverless 4x4 submission by Varad More.*
 
 **Clip A** <audio controls preload="none" src="clip-a.wav"></audio> ([file](clip-a.wav))
 
@@ -92,14 +92,14 @@ What the numbers support:
 | Dollars per 1,000 clips | CPU | GPU |
 |---|---|---|
 | Pilot, one-off, 6 clips sent inline | $0.0165, modeled | $9.36, measured (bill) |
-| Batch study, one-off, 1,740 clips checked per backend | $0.000056, modeled | $0.031, modeled |
+| Batch study, one-off, 1,740 clips checked per backend | $0.000056, modeled | $0.030, measured (bill) |
 | Always busy, 256 clips per call | $0.000023, modeled | $0.000081, modeled |
 
 - **Pilot, one-off.** I read the bill for 2026-12-10 with one Cost Explorer request (daily granularity, credits excluded). It shows 229 seconds of g6.xlarge and the same time of management fee, $0.0562 with the six requests. Before reading it I had modeled $0.0577 if the instance was charged until Lambda began terminating it, or $0.1568 if it was charged until it was gone, because the [EC2 lifecycle page](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-instance-lifecycle.html) and the Lambda scaling page read differently. The bill matches running time only. For the CPU, 2,936 ms at 2 GB plus six requests is about $0.0001 at list price. The bill shows exactly those GB-seconds, charged $0 under the free tier, which I leave out.
-- **Batch study, one-off.** The whole run's compute charges divided by the clips each backend checked, with failed calls counted (there were none). The GPU figure uses the instance's 218 seconds from launch to termination in CloudTrail, at list price. The bill for 2026-12-11 was not available yet.
+- **Batch study, one-off.** The whole run's compute charges divided by the clips each backend checked, with failed calls counted (there were none). The GPU figure is from the bill for 2026-12-11, read the same way: 212 seconds of g6.xlarge and of management fee, $0.0520 with the 24 requests. CloudTrail shows 218 seconds from launch until Lambda began terminating the instance, so again only running time was billed, and the bill's CPU usage again equals the run's billed time exactly.
 - **Always busy.** Explained under the Results table.
 - **Prices.** List prices for us-east-2 from the AWS price files for [EC2](<https://b0.p.awsstatic.com/pricing/2.0/meteredUnitMaps/ec2/USD/current/ec2-ondemand-without-sec-sel/US%20East%20(Ohio)/Linux/index.json>) and [Lambda](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSLambda/current/us-east-2/index.json), fetched 2026-12-10 00:34 UTC. g6.xlarge is $0.8048 per hour. The Managed Instances management fee for g6.xlarge is $0.078468 per hour. Lambda duration is $0.0000166667 per GB-second. Requests are $0.20 per million on both. Credits and the free tier are excluded.
-- **Ancillary costs left out of the per-clip figures.** They come to under one cent per run. The 2026-12-10 bill shows 0.17 hours of public IPv4 address ($0.0009) and a little EBS ($0.0002) in us-east-2, consistent with the instance having an address and a root volume. The rest are [ECR storage](https://aws.amazon.com/ecr/pricing/) for the two images (about 2.1 GB at $0.10 per GB-month, deleted the same day), CloudWatch Logs (under 1 MB), two EventBridge Scheduler invocations for the safety timer, and, for the batch study, three S3 objects (about 6 MB for under an hour) and their reads. Image pulls from ECR in the same Region are free. The runs used no NAT gateway and no VPC endpoint.
+- **Ancillary costs left out of the per-clip figures.** They come to under one cent per run. Each day's bill shows about 0.17 hours of public IPv4 address (under $0.001) and a little EBS ($0.0002) in us-east-2, consistent with the instance having an address and a root volume. The rest are [ECR storage](https://aws.amazon.com/ecr/pricing/) for the two images (about 2.1 GB at $0.10 per GB-month, deleted the same day), CloudWatch Logs (under 1 MB), two EventBridge Scheduler invocations for the safety timer, and, for the batch study, three S3 objects (about 6 MB for under an hour) and their reads. Image pulls from ECR in the same Region are free. The runs used no NAT gateway and no VPC endpoint.
 
 ## Conditions
 
@@ -134,10 +134,10 @@ python3 article/table.py
 | Pilot GPU cost from the bill, 229 seconds and $0.0562 | measured | [`bill-2026-12-10.json`](evidence/ct-20261210-202216-f22c/bill-2026-12-10.json) | `python3 article/table.py` |
 | Batch study: S3 objects are the seeded corpus, and every returned clip matches the ground truth on both backends | measured | [`manifest.json`](evidence/ct-20261211-213643-f0e7/manifest.json), [`responses/`](evidence/ct-20261211-213643-f0e7/responses), [`batch_manifest.json`](../fixtures/batch_manifest.json) | `python3 article/table.py` |
 | Batch study timings, both tables | measured | [`results.jsonl`](evidence/ct-20261211-213643-f0e7/results.jsonl), [`logs/`](evidence/ct-20261211-213643-f0e7/logs) | `python3 article/table.py` |
-| Batch study instance time, 218 seconds | measured | [`cloudtrail-instance.json`](evidence/ct-20261211-213643-f0e7/cloudtrail-instance.json) | `python3 article/table.py` |
-| Dollars per 1,000 clips, except the pilot's GPU figure | modeled | The records above and the list prices in [`table.py`](table.py) | `python3 article/table.py` |
+| Batch study instance time, 218 seconds, and GPU cost from the bill, 212 seconds and $0.0520 | measured | [`cloudtrail-instance.json`](evidence/ct-20261211-213643-f0e7/cloudtrail-instance.json), [`bill-2026-12-11.json`](evidence/ct-20261211-213643-f0e7/bill-2026-12-11.json) | `python3 article/table.py` |
+| Dollars per 1,000 clips, except the two one-off GPU figures | modeled | The records above and the list prices in [`table.py`](table.py) | `python3 article/table.py` |
 | No run resources left in the account | measured | [pilot](evidence/ct-20261210-202216-f22c/post-run-verification.txt), [batch study](evidence/ct-20261211-213643-f0e7/post-run-verification.txt) | None. It needs access to my account |
-| Cause of the slow first GPU call, the bill for 2026-12-11, batches above 256, more than one request per environment | unverified | None yet | Pending |
+| Cause of the slow first GPU call, batches above 256, more than one request per environment | unverified | None yet | Pending |
 
 To run your own, start with the [README](../README.md). `.venv/bin/python pilot_check.py` rehearses the whole deployment against a local stand-in for AWS, with no account and no cost. `pilot.py plan --study`, `build` and `run --execute` do a paid run like the batch study and always tear it down. I approved an upper bound of $1.37 for its 30-minute window.
 
@@ -145,8 +145,7 @@ To run your own, start with the [README](../README.md). `.venv/bin/python pilot_
 
 ## Review notes (delete before publishing)
 
-1. **The 2026-12-11 bill is not in yet.** The batch study's GPU dollars use CloudTrail's 218 seconds at list price. The pilot's bill suggests the real figure will be a few seconds less.
-2. **End-to-end timing is dominated by the AWS CLI** (about 0.6 s per call). A client that keeps one connection open would show the handler differences more directly. More repetitions at 256 clips would settle the 0.1 ms margin; that needs a new paid run.
-3. **Links are relative to this folder.** The code is in the private GitHub repo varad-more/canarytape (created 2026-12-11). `runs/` is not in it (it holds the account ID), and the account and network IDs in `PREFLIGHT.md` and `tasks/` were redacted before the first commit. Links can point at a commit once the repo is public. `article/evidence/` is the redacted copy, made with `python3 article/share.py RUN`.
-4. **Audio players are HTML `<audio>` tags.** Whether they play depends on where this is published. GitHub removes them and leaves only the file links. `docs/index.html` is a single self-contained page with the clips embedded, for hosts that take HTML.
-5. **AWS statements were re-read on 2026-12-11.** GPU functions on Managed Instances are new and the pages may change.
+1. **End-to-end timing is dominated by the AWS CLI** (about 0.6 s per call). A client that keeps one connection open would show the handler differences more directly. More repetitions at 256 clips would settle the 0.1 ms margin; that needs a new paid run.
+2. **Links are relative to this folder.** The code is in the public GitHub repo varad-more/canarytape, under the MIT license. `runs/` is not in it (it holds the account ID), and the account and network IDs in `PREFLIGHT.md` and `tasks/` were redacted before the first commit. Before posting this anywhere else, point the links at a commit on GitHub so they keep working. `article/evidence/` is the redacted copy, made with `python3 article/share.py RUN`.
+3. **Audio players are HTML `<audio>` tags.** Whether they play depends on where this is published. GitHub removes them and leaves only the file links. `docs/index.html` is a single self-contained page with the clips embedded, for hosts that take HTML.
+4. **AWS statements were re-read on 2026-12-11.** GPU functions on Managed Instances are new and the pages may change.

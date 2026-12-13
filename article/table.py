@@ -92,12 +92,17 @@ def mr(values):
     return f"{ms(statistics.median(values))} ({ms(min(values))}–{ms(max(values))})"
 
 
-# The pilot's bill: one Cost Explorer request ($0.01) for 2026-12-10, daily, us-east-2 rows, credits excluded.
-bill = {row["usage_type"]: row for row in load("bill-2026-12-10.json")["rows"]}
-billed_s = round(bill["USE2-BoxUsage:g6.xlarge"]["quantity"] * 3600)
-gpu_billed = sum(bill[k]["unblended_usd"] for k in ("USE2-BoxUsage:g6.xlarge", "USE2-Lambda-Managed-Instances-Request",
-                                                     "USE2-Lambda-Managed-Instances-g6.xlarge-Management-Hours"))
-bill_matches_cpu = bill["USE2-Lambda-GB-Second"]["quantity"] == round(sum(c["billed_ms"] for c in cpu) / 1000 * gb, 3)
+def bill_of(path, cpu_calls, memory_gb):
+    """One day's bill (one Cost Explorer request, $0.01; daily, us-east-2 rows, credits excluded): billed g6.xlarge
+    seconds, billed GPU dollars, and whether the bill's Lambda GB-seconds equal the run's CPU billed time."""
+    rows = {row["usage_type"]: row for row in json.loads(path.read_text())["rows"]}
+    gpu_rows = ("USE2-BoxUsage:g6.xlarge", "USE2-Lambda-Managed-Instances-Request",
+                "USE2-Lambda-Managed-Instances-g6.xlarge-Management-Hours")
+    return (round(rows["USE2-BoxUsage:g6.xlarge"]["quantity"] * 3600), sum(rows[k]["unblended_usd"] for k in gpu_rows),
+            rows["USE2-Lambda-GB-Second"]["quantity"] == round(sum(c["billed_ms"] for c in cpu_calls) / 1000 * memory_gb, 3))
+
+
+billed_s, gpu_billed, bill_matches_cpu = bill_of(RUN / "bill-2026-12-10.json", cpu, gb)
 
 # ---- Batch study: run ct-20261211-213643-f0e7, one S3 object per size, read by both backends ----
 STUDY = HERE / "evidence" / "ct-20261211-213643-f0e7"
@@ -146,7 +151,8 @@ s_running = round((when(next(e for e in s_trail if e["event"] == "TerminateInsta
 s_clips = {k: sum(c["clips_checked"] for c in s_calls if c["backend"] == k) for k in ("cpu", "gpu")}
 s_count = {k: sum(c["backend"] == k for c in s_calls) for k in ("cpu", "gpu")}
 s_cpu_run = sum(c["billed_ms"] for c in s_calls if c["backend"] == "cpu") / 1000 * s_gb * GB_SECOND + s_count["cpu"] * REQUEST
-s_gpu_run = s_running * gpu_second + s_count["gpu"] * REQUEST
+s_billed_s, s_gpu_billed, s_bill_matches_cpu = bill_of(STUDY / "bill-2026-12-11.json",
+                                                      [c for c in s_calls if c["backend"] == "cpu"], s_gb)
 
 
 def first_clear(key):
@@ -173,7 +179,7 @@ rows = [  # results table, where-the-time-goes table, cost table
       for n in sorted(batches)),
     f"| Pilot, one-off, 6 clips sent inline | {per_1000(cpu_run, len(cpu))}, modeled | {money(gpu_billed / len(gpu) * 1000)}, measured (bill) |",
     f"| Batch study, one-off, {s_clips['cpu']:,} clips checked per backend | {money(s_cpu_run / s_clips['cpu'] * 1000)}, modeled | "
-    f"{money(s_gpu_run / s_clips['gpu'] * 1000)}, modeled |",
+    f"{money(s_gpu_billed / s_clips['gpu'] * 1000)}, measured (bill) |",
     f"| Always busy, 256 clips per call | {money(busy[256][0])}, modeled | {money(busy[256][1])}, modeled |",
 ]
 quoted = [  # numbers the prose uses
@@ -189,13 +195,13 @@ quoted = [  # numbers the prose uses
     f"{clear['client_ms'][1]:.1f} ms", f"{ratio('detector_ms'):.1f} times", f"{ratio('handler_ms'):.1f} times",
     f"{busy[256][1] / busy[256][0]:.1f} times",
     f"{statistics.median(side(256, 'gpu', 's3_read_ms')):.1f} of {statistics.median(side(256, 'gpu', 'handler_ms')):.1f} ms",
-    f"{s_count['cpu'] + s_count['gpu']} calls", s_launch["event_time"][11:19],
+    f"{s_count['cpu'] + s_count['gpu']} calls", f"{s_billed_s} seconds", usd(s_gpu_billed), s_launch["event_time"][11:19],
     next(e for e in s_trail if e["event"] == "TerminateInstances")["event_time"][11:19],
 ]
 print(f"study: inputs match the corpus and events: {inputs_ok}; every clip matches the ground truth: {truth_ok}; "
-      f"clips compared: {sum(len(v) for v in got.values()):,}; CPU usage on the pilot's bill matches: {bill_matches_cpu}")
+      f"clips compared: {sum(len(v) for v in got.values()):,}; CPU usage on both bills matches: {bill_matches_cpu and s_bill_matches_cpu}")
 print(f"first size with a clear GPU advantage: {clear}; cheaper when always busy: {cheaper}")
-same_bytes = same_bytes and inputs_ok and truth_ok and bill_matches_cpu
+same_bytes = same_bytes and inputs_ok and truth_ok and bill_matches_cpu and s_bill_matches_cpu
 
 print(f"same input bytes on all {len(calls)} calls: {same_bytes}; GPU device: {sorted({c['device'] for c in gpu})}")
 print("\n".join(rows))
